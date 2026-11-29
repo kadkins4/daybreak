@@ -1,1 +1,0 @@
-export { formatTodayHeading } from "./today";
