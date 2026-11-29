@@ -8,14 +8,17 @@ Ideas deliberately parked so they stay out of the current milestone.
 - Routines that run at a set time
 - Editing calendar events from Daybreak
 - Habits with weekly goals
-- More Journey Modes (car, bus, boat or ship, kayak)
+- Train Mode for Journeys. Like a flight but driven far more by what is outside: the land the track crosses, towns, stations and weather
+- Coffee shop Mode for Journeys. Very simple: any custom length, no route. Sound is low chatter that can't be made out, cups clinking and a door that opens now and then
+- More Journey Modes after those (car, bus, boat or ship, kayak)
 - Fantasy art style for Journeys
 - Journeys beyond the lower 48: Alaska, Hawaii, Canada, Mexico, then international
-- Small airstrips with no airline service as Journey destinations
+- Smaller airports as Journey destinations: regional fields, private airports and airstrips with no airline service
 - Levels, badges or streaks for Miles
 - Letting a Journey tick a Habit
 - Recorded cabin sound for Journeys, and Journey sound through the Device's speaker
-- A tilted, window-seat camera for the flight
+- Saving a Journey with no connection, the way Habit taps are kept and sent later
+- A window-seat view for the flight: inside the cabin looking out of the window. What is outside follows the land being crossed and the real weather there (rain, snow, cloud). The plane flies smoothly through all of it. More animated than the map, with light sound to match, such as engine hum plus rain on the window in a storm
 - Moving the Journey map to MapLibre 6. It is held at 5 because 6 ships only as a modern module that loads its worker from a separate file, which Expo's bundler (Metro) could not package in November 2026. Check again when Expo or MapLibre changes how that works, or when version 5 stops getting fixes
 - A demo mode with sample data, for showing Daybreak on the portfolio
 - Settings screen, opened from a button at the top right of Today next to the time. The spot is reserved in the design; the button is left out until the screen exists. First settings: Fahrenheit or Celsius, day rollover time, fallback weather location, and whether colors follow the sun or stay on one palette

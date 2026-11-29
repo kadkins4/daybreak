@@ -136,4 +136,5 @@ Every push to `main` runs the checks and deploys the web app to Vercel.
 To see the colors change without waiting a day, add a test clock to the
 address: `?at=2026-11-25T05:30&speed=3600` starts at 5:30 am and runs an
 hour every second. To watch a Journey without waiting, add `?fly=60` and
-flights run sixty times faster on that screen.
+flights run sixty times faster on that screen. It saves times ahead of the
+real clock, so use it with a test login.

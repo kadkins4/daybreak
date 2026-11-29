@@ -91,7 +91,7 @@ Time left is worked out from the banked flying time and the last resume, so ever
 - The map needs a connection to load. If the tiles fail, the flight still runs and the strip still counts down.
 - Airports, distance, flight time, the route, the U-turn and the Diversion rule live in `packages/core` with tests.
 - The landing summary shows once on each screen, for up to 18 hours after the landing. Which summaries a screen has shown is kept on that screen.
-- For testing, `?fly=60` in the address makes flights run sixty times faster on that screen.
+- For testing, `?fly=60` in the address makes flights run sixty times faster on that screen. It saves times that are ahead of the real clock, so use it only with a test login, and on one screen at a time.
 - The two prototypes are in `~/.claude/prototypes/daybreak-journey-map/`: `index.html` for the looks and `flight.html` for the close flight.
 - The picker and the ticket are our own designs. Other focus apps use a flight theme too, and none of their artwork or layouts are copied.
 
