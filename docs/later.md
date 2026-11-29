@@ -17,7 +17,7 @@ Ideas deliberately parked so they stay out of the current milestone.
 - Levels, badges or streaks for Miles
 - Letting a Journey tick a Habit
 - Recorded cabin sound for Journeys, and Journey sound through the Device's speaker
-- Opening Daybreak with no connection at all. Today and Journey keep working when the connection drops on an open screen, but the page itself and a sign-in older than an hour both need the network to start
+- Keeping map tiles on the device, so a flight opened with no connection shows real ground instead of the plain map
 - A window-seat view for the flight: inside the cabin looking out of the window. What is outside follows the land being crossed and the real weather there (rain, snow, cloud). The plane flies smoothly through all of it. More animated than the map, with light sound to match, such as engine hum plus rain on the window in a storm
 - Moving the Journey map to MapLibre 6. It is held at 5 because 6 ships only as a modern module that loads its worker from a separate file, which Expo's bundler (Metro) could not package in November 2026. Check again when Expo or MapLibre changes how that works, or when version 5 stops getting fixes
 - A demo mode with sample data, for showing Daybreak on the portfolio

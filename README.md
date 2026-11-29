@@ -29,7 +29,8 @@ A long-press takes one back. Each Habit keeps a streak, and the day rolls
 over at 4:00 am, so a late night still counts toward the day it started in.
 
 A tap on one screen shows up on the other within a couple of seconds. Taps
-made without a connection are kept and sent when it comes back.
+made without a connection are kept and sent when it comes back. Daybreak
+keeps a copy of itself on each screen, so it opens with no connection too.
 
 Opening the app plays a short sunrise: the sun comes up over a horizon on
 still water, the name appears in front of it, and the two settle into the

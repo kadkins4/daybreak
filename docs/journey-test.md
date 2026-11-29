@@ -12,8 +12,8 @@ real clock. For the sped-up checks at the end, use the test login.
 
 ## Before you start
 
-- [ ] You have a connection to open Daybreak. Once it is open, a flight
-      keeps working if the connection drops (see "No connection" below).
+- [ ] Open Daybreak once with a connection after the latest deploy, on each
+      screen. That saves the copy it uses to open offline.
 - [ ] The laptop and the phone both show Today.
 
 ## First setup
@@ -130,8 +130,14 @@ Open Daybreak first, then turn wifi off.
       the flight.
 - [ ] Land a flight with wifi off, then turn it on. The Miles and the
       Current Airport are right on the other screen.
-- [ ] Expected to fail: refresh the page with wifi off. Daybreak does not
-      open. Note what you see.
+- [ ] Close Daybreak fully, turn on airplane mode and open it from the home
+      screen. It opens on Today with your Habits, and you are still signed
+      in.
+- [ ] In airplane mode, tap a Habit and fly a short Round Trip. Both work.
+- [ ] Leave airplane mode on for more than an hour, then open Daybreak
+      again. You are still signed in.
+- [ ] Turn airplane mode off. The "Offline" note goes away within a few
+      seconds and the other screen shows the Habit tap and the flight.
 
 ## The Device
 

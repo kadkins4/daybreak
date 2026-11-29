@@ -51,6 +51,16 @@ export default function RootLayout() {
     if (ready) void SplashScreen.hideAsync();
   }, [ready]);
 
+  // Keep a copy of Daybreak on this screen, so it opens with no connection.
+  // Only the built app has one. See docs/adr/0011.
+  useEffect(() => {
+    if (Platform.OS !== "web" || process.env.NODE_ENV !== "production") return;
+    if (!("serviceWorker" in navigator)) return;
+    navigator.serviceWorker.register("/sw.js").catch((error) => {
+      console.warn("Could not keep a copy of Daybreak for offline", error);
+    });
+  }, []);
+
   // Tell iPhones which icon and name to use for "Add to Home Screen".
   useEffect(() => {
     if (Platform.OS !== "web") return;
