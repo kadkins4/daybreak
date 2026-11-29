@@ -11,6 +11,9 @@ before touching Expo APIs).
 - `docs/adr/`: decisions that are hard to reverse, one short file each.
 - `docs/journey-spec.md` and `docs/journey-tickets.md`: what is being built
   now. Work one ticket at a time and mark it done in the file.
+- `docs/coffee-shop-spec.md`: a draft for the next Journey Mode. Not settled,
+  no tickets yet.
+- `docs/journey-test.md`: Kenny's checklist for testing Journey by hand.
 - `docs/milestone-one-spec.md` and `docs/milestone-one-tickets.md`: Today
   and Habits. Finished.
 - `docs/design.md`: how Daybreak looks and how Today is laid out. Build

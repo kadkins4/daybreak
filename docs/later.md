@@ -9,7 +9,6 @@ Ideas deliberately parked so they stay out of the current milestone.
 - Editing calendar events from Daybreak
 - Habits with weekly goals
 - Train Mode for Journeys. Like a flight but driven far more by what is outside: the land the track crosses, towns, stations and weather
-- Coffee shop Mode for Journeys. Very simple: any custom length, no route. Sound is low chatter that can't be made out, cups clinking and a door that opens now and then
 - More Journey Modes after those (car, bus, boat or ship, kayak)
 - Fantasy art style for Journeys
 - Journeys beyond the lower 48: Alaska, Hawaii, Canada, Mexico, then international
