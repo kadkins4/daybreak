@@ -16,7 +16,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { FlightMapProps } from "./FlightMap";
 import {
   BLACK,
-  STYLE,
   TEXT,
   baseFont,
   expr,
@@ -24,6 +23,9 @@ import {
   mix,
   source,
   type Collection,
+  firstStyle,
+  onReconnect,
+  whenStyled,
 } from "./mapKit";
 
 // Everything Daybreak adds to the map has an id that starts with this.
@@ -253,6 +255,7 @@ export function FlightMap({
 }: FlightMapProps) {
   const host = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<maplibregl.Map | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const path = useMemo(() => pathFor(plan), [plan]);
   // What the frame loop reads. Changing these never rebuilds the map.
   const live = useRef({ secondsFlown, headingUp, padding, path, plan });
@@ -265,22 +268,29 @@ export function FlightMap({
     const start = first.pointAt(0);
     const made = new maplibregl.Map({
       container: host.current,
-      style: STYLE,
+      style: firstStyle(),
       center: lngLat(start),
       zoom: zoomFor(start.latitude, host.current.clientHeight),
       // The map follows the plane. It is not dragged by hand.
       interactive: false,
       attributionControl: { compact: true },
     });
-    made.on("load", () => {
+    let plain = false;
+    whenStyled(made, (fellBack) => {
+      plain = fellBack;
       addOurLayers(made);
       setMap(made);
     });
+    // A map opened with no connection is rebuilt once there is one.
+    const stop = onReconnect(() => {
+      if (plain) setAttempt((count) => count + 1);
+    });
     return () => {
+      stop();
       setMap(null);
       made.remove();
     };
-  }, []);
+  }, [attempt]);
 
   // The palette shifts a little every minute. Repaint only when the
   // rounded colors change.

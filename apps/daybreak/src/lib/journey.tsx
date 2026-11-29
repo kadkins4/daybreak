@@ -6,12 +6,15 @@ import {
   milesFlownAt,
   nearestAirport,
   pausedPastRollover,
+  replay,
   secondsFlownAt,
   touchdownTime,
+  wasRefused,
   type Airport,
   type FlightClock,
   type FlightPlan,
   type Place,
+  type QueuedChange,
 } from "@daybreak/core";
 import {
   createContext,
@@ -243,6 +246,8 @@ interface Journeys {
   totals: { miles: number; airports: number };
   /** Headings of the most recent Round Trips, newest first. */
   recentHeadings: number[];
+  /** How many changes are waiting for a connection. */
+  waiting: number;
   takeOff: (takeoff: Takeoff) => void;
   pause: () => void;
   resume: () => void;
@@ -264,6 +269,25 @@ const JourneyContext = createContext<Journeys | null>(null);
 const SAVED_AIRPORT = "daybreak.currentAirport";
 const SEEN = "daybreak.journey.seen";
 const MUTED = "daybreak.journey.muted";
+/** How long to wait before trying again to send what is waiting. */
+const RETRY_MS = 5000;
+
+/** One change that has not reached the store yet. */
+type Waiting = QueuedChange<Journey> | { kind: "airport"; code: string };
+
+const journeyChanges = (queue: Waiting[]) =>
+  queue.filter(
+    (change): change is QueuedChange<Journey> => change.kind !== "airport"
+  );
+
+/** The Current Airport still waiting to be saved, if there is one. */
+const waitingAirport = (queue: Waiting[]) => {
+  for (let index = queue.length - 1; index >= 0; index -= 1) {
+    const change = queue[index];
+    if (change.kind === "airport") return change.code;
+  }
+  return null;
+};
 /** A summary is only worth showing for this long after the landing. */
 const SUMMARY_HOURS = 18;
 
@@ -321,6 +345,24 @@ export function JourneyProvider({
   const journeysRef = useRef<Journey[]>([]);
   const savedMuted = useRef(false);
   const saved = `daybreak.journeys.${cacheKey}`;
+  const outboxKey = `daybreak.journey.outbox.${cacheKey}`;
+  // Changes are kept here in order until the store has them, so a dropped
+  // connection loses nothing.
+  const outbox = useRef<Waiting[]>([]);
+  const [waiting, setWaiting] = useState(0);
+  // True once a send has failed, so a change on its way out is not counted.
+  const [stuck, setStuck] = useState(false);
+  const sending = useRef(false);
+  const retry = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const setOutbox = useCallback(
+    (next: Waiting[]) => {
+      outbox.current = next;
+      setWaiting(next.length);
+      void writeJson(outboxKey, next);
+    },
+    [outboxKey]
+  );
 
   const setJourneys = useCallback(
     (next: Journey[]) => {
@@ -346,8 +388,9 @@ export function JourneyProvider({
         store.list(),
         store.currentAirport(),
       ]);
-      setJourneys(list);
-      showAirport(code);
+      // Anything still waiting to be sent goes back on top of the truth.
+      setJourneys(replay(list, journeyChanges(outbox.current)));
+      showAirport(waitingAirport(outbox.current) ?? code);
     } catch (error) {
       console.warn("Could not read Journeys", error);
     } finally {
@@ -356,16 +399,66 @@ export function JourneyProvider({
     }
   }, [store, setJourneys, showAirport]);
 
+  /** Sends what is waiting, oldest first, and stops at the first failure. */
+  const send = useCallback(async () => {
+    if (sending.current) return;
+    sending.current = true;
+    if (retry.current) clearTimeout(retry.current);
+    retry.current = null;
+    let changed = false;
+    try {
+      while (outbox.current.length > 0) {
+        const change = outbox.current[0];
+        try {
+          if (change.kind === "add") await store.add(change.item);
+          else if (change.kind === "change") {
+            await store.change(change.id, change.patch, change.onlyWhile);
+          } else await store.setCurrentAirport(change.code);
+          setOutbox(outbox.current.slice(1));
+          changed = true;
+        } catch (error) {
+          if (!wasRefused(error)) {
+            setStuck(true);
+            retry.current = setTimeout(() => void send(), RETRY_MS);
+            break;
+          }
+          console.warn("The Journey change was refused", error);
+          // A Journey that could not be added takes what followed with it:
+          // those changes were all made on top of it.
+          setOutbox(change.kind === "add" ? [] : outbox.current.slice(1));
+          changed = true;
+        }
+      }
+    } finally {
+      sending.current = false;
+    }
+    if (outbox.current.length === 0) setStuck(false);
+    if (changed && outbox.current.length === 0) void refresh();
+  }, [store, setOutbox, refresh]);
+
+  const queue = useCallback(
+    (change: Waiting) => {
+      setOutbox([...outbox.current, change]);
+      void send();
+    },
+    [setOutbox, send]
+  );
+
   // What this screen last knew, then the truth, then live changes.
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const [list, lastSeen, muted] = await Promise.all([
+      const [list, lastSeen, muted, unsent] = await Promise.all([
         readJson<Journey[]>(saved),
         readJson<string>(SEEN),
         readJson<boolean>(MUTED),
+        readJson<Waiting[]>(outboxKey),
       ]);
       if (cancelled) return;
+      if (unsent?.length && outbox.current.length === 0) {
+        outbox.current = unsent;
+        setWaiting(unsent.length);
+      }
       savedMuted.current = muted === true;
       setSeen(lastSeen);
       if (list && journeysRef.current.length === 0) {
@@ -373,23 +466,31 @@ export function JourneyProvider({
         setJourneysState(list);
         setReady(true);
       }
-      void refresh();
+      if (outbox.current.length > 0) void send();
+      else void refresh();
     })();
     const stop = store.watch(() => void refresh());
+    const wake = () => {
+      if (outbox.current.length > 0) void send();
+      else void refresh();
+    };
     const onShow = () => {
-      if (document.visibilityState === "visible") void refresh();
+      if (document.visibilityState === "visible") wake();
     };
     if (Platform.OS === "web") {
       document.addEventListener("visibilitychange", onShow);
+      window.addEventListener("online", wake);
     }
     return () => {
       cancelled = true;
       stop();
+      if (retry.current) clearTimeout(retry.current);
       if (Platform.OS === "web") {
         document.removeEventListener("visibilitychange", onShow);
+        window.removeEventListener("online", wake);
       }
     };
-  }, [store, saved, refresh]);
+  }, [store, saved, outboxKey, refresh, send]);
 
   /** Changes one Journey here at once, then in the store. */
   const apply = useCallback(
@@ -401,22 +502,17 @@ export function JourneyProvider({
             : journey
         )
       );
-      store.change(id, patch, onlyWhile).catch((error) => {
-        console.warn("Could not save the Journey", error);
-        void refresh();
-      });
+      queue({ kind: "change", id, patch, onlyWhile });
     },
-    [store, setJourneys, refresh]
+    [setJourneys, queue]
   );
 
   const moveTo = useCallback(
     (next: Airport) => {
       showAirport(next.code);
-      return store.setCurrentAirport(next.code).catch((error) => {
-        console.warn("Could not save the Current Airport", error);
-      });
+      queue({ kind: "airport", code: next.code });
     },
-    [store, showAirport]
+    [showAirport, queue]
   );
 
   /** Ends a Journey: where it came down and what it earned. */
@@ -433,20 +529,19 @@ export function JourneyProvider({
       ending.current.add(journey.id);
       // The airport first, so a screen that hears about the landing finds
       // the Current Airport already moved.
-      void moveTo(landing.airport).then(() =>
-        apply(
-          journey.id,
-          {
-            status,
-            endedAt: at,
-            resumedAt: null,
-            pausedAt: null,
-            flownSeconds,
-            landedAt: landing.airport.code,
-            milesEarned: landing.miles,
-          },
-          ["flying", "paused"]
-        )
+      moveTo(landing.airport);
+      apply(
+        journey.id,
+        {
+          status,
+          endedAt: at,
+          resumedAt: null,
+          pausedAt: null,
+          flownSeconds,
+          landedAt: landing.airport.code,
+          milesEarned: landing.miles,
+        },
+        ["flying", "paused"]
       );
     },
     [apply, moveTo]
@@ -584,6 +679,7 @@ export function JourneyProvider({
         .filter((journey) => journey.outboundHeading !== null)
         .slice(0, 4)
         .map((journey) => journey.outboundHeading as number),
+      waiting: stuck ? waiting : 0,
       takeOff: ({ plan, focus, position }) => {
         if (journeysRef.current.some(inProgress)) return;
         const now = flightNow();
@@ -608,10 +704,7 @@ export function JourneyProvider({
         setJourneys([journey, ...journeysRef.current]);
         // The punch is a tap, which is what lets a browser start sound.
         if (!savedMuted.current && startSound()) setSoundOn(true);
-        store.add(journey).catch((error) => {
-          console.warn("Could not save the Journey", error);
-          void refresh();
-        });
+        queue({ kind: "add", item: journey });
       },
       pause: () => {
         if (active?.status !== "flying") return;
@@ -656,7 +749,7 @@ export function JourneyProvider({
       },
       airportStatus,
       airport,
-      chooseAirport: (next) => void moveTo(next),
+      chooseAirport: moveTo,
       findAirport: () => {
         if (airportStatus !== "idle") return;
         setAirportStatus("loading");
@@ -670,11 +763,11 @@ export function JourneyProvider({
           } catch {
             failed = true;
           }
-          if (showAirport(code)) return;
+          if (showAirport(waitingAirport(outbox.current) ?? code)) return;
           // Offline, or the lookup failed: keep what this screen last knew.
           if (failed && shown) return;
           const position = await currentPosition();
-          if (position) void moveTo(nearestAirport(position));
+          if (position) moveTo(nearestAirport(position));
           else if (!shown) setAirportStatus("pick");
         })();
       },
@@ -687,11 +780,13 @@ export function JourneyProvider({
     soundOn,
     airportStatus,
     airport,
+    waiting,
+    stuck,
     store,
     apply,
     divert,
     moveTo,
-    refresh,
+    queue,
     setJourneys,
     showAirport,
   ]);

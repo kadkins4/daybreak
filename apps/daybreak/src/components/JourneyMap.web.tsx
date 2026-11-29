@@ -8,13 +8,15 @@ import type { JourneyMapProps } from "./JourneyMap";
 import {
   BLACK,
   NO_LINE,
-  STYLE,
   TEXT,
   expr,
   line,
   mix,
   source,
   type Collection,
+  firstStyle,
+  onReconnect,
+  whenStyled,
 } from "./mapKit";
 
 // A little wider than the lower 48, so the map cannot be dragged off them.
@@ -226,6 +228,7 @@ export function JourneyMap({
   const marker = useRef<maplibregl.Marker | null>(null);
   // The map, once its style has loaded and it can be painted and moved.
   const [map, setMap] = useState<maplibregl.Map | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const first = useRef(centre);
   const select = useRef(onSelect);
   select.current = onSelect;
@@ -234,7 +237,7 @@ export function JourneyMap({
     if (!host.current) return;
     const made = new maplibregl.Map({
       container: host.current,
-      style: STYLE,
+      style: firstStyle(),
       center: [first.current.longitude, first.current.latitude],
       zoom: 6.6,
       minZoom: 3,
@@ -248,9 +251,15 @@ export function JourneyMap({
     });
     made.touchZoomRotate.disableRotation();
     made.keyboard.disableRotation();
-    made.on("load", () => {
+    let plain = false;
+    whenStyled(made, (fellBack) => {
+      plain = fellBack;
       addOurLayers(made);
       setMap(made);
+    });
+    // A map opened with no connection is rebuilt once there is one.
+    const stop = onReconnect(() => {
+      if (plain) setAttempt((count) => count + 1);
     });
     made.on("click", (event) => {
       if (!made.getLayer(DOTS)) return;
@@ -298,11 +307,12 @@ export function JourneyMap({
       select.current(String(best.properties.code));
     });
     return () => {
+      stop();
       marker.current = null;
       setMap(null);
       made.remove();
     };
-  }, []);
+  }, [attempt]);
 
   // The palette shifts a little every minute. Repaint only when the
   // rounded colors change.

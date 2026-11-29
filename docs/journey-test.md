@@ -12,9 +12,8 @@ real clock. For the sped-up checks at the end, use the test login.
 
 ## Before you start
 
-- [ ] You have a connection. Journey needs one for the map and to save a
-      flight. A flight punched with no connection is not kept (see "No
-      connection" below).
+- [ ] You have a connection to open Daybreak. Once it is open, a flight
+      keeps working if the connection drops (see "No connection" below).
 - [ ] The laptop and the phone both show Today.
 
 ## First setup
@@ -116,14 +115,23 @@ off.
 
 ## No connection
 
-These are expected to fail today. Note what you see so the fix is aimed
-right.
+Open Daybreak first, then turn wifi off.
 
-- [ ] Turn off wifi during a flight. The countdown keeps going. Note what the
-      map does.
-- [ ] Pause with wifi off, then turn it back on. Note whether the pause was
-      kept.
-- [ ] Punch a ticket with wifi off. Note what happens after a refresh.
+- [ ] Turn off wifi during a flight. The countdown keeps going and the map
+      keeps what it has already drawn.
+- [ ] Pause with wifi off. The strip says "Offline. This flight is kept and
+      sent when you reconnect."
+- [ ] Turn wifi back on. The note goes away and the other screen shows the
+      pause.
+- [ ] With wifi off, open Journey from Today and punch a ticket. The flight
+      runs on plain dark ground with the route, the airports and the plane.
+- [ ] Today says "Offline" with the number of changes waiting.
+- [ ] Turn wifi back on. The real map comes back and the other screen shows
+      the flight.
+- [ ] Land a flight with wifi off, then turn it on. The Miles and the
+      Current Airport are right on the other screen.
+- [ ] Expected to fail: refresh the page with wifi off. Daybreak does not
+      open. Note what you see.
 
 ## The Device
 

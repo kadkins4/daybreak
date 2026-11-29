@@ -145,7 +145,8 @@ export function JourneyFlight({
 }) {
   const insets = useSafeAreaInsets();
   const { palette, night, accent, base } = useSky();
-  const { pause, resume, endEarly, soundOn, toggleSound } = useJourneys();
+  const { pause, resume, endEarly, soundOn, toggleSound, waiting } =
+    useJourneys();
   const plan = useMemo(
     () => planOf(journey),
     // The plan never changes while a Journey is in the air.
@@ -365,6 +366,20 @@ export function JourneyFlight({
               }}
             >
               {journey.focus}
+            </Text>
+          ) : null}
+
+          {waiting > 0 && !landing ? (
+            <Text
+              accessibilityLiveRegion="polite"
+              style={{
+                fontFamily: font.regular,
+                fontSize: 13,
+                color: color.muted,
+                textAlign: "center",
+              }}
+            >
+              Offline. This flight is kept and sent when you reconnect.
             </Text>
           ) : null}
 

@@ -28,6 +28,7 @@ import { Wordmark } from "@/components/Wordmark";
 import { RoundButton } from "@/components/RoundButton";
 import { ComingButtons, PlaceholderTile } from "@/components/TodayParts";
 import { useDaybreakData } from "@/lib/daybreak-data";
+import { useJourneys } from "@/lib/journey";
 import { useSky } from "@/lib/sky";
 import { color, font, tile } from "@/lib/ui";
 import { usePageTitle } from "@/lib/title";
@@ -137,6 +138,7 @@ export default function Today() {
   const router = useRouter();
   const sky = useSky();
   const data = useDaybreakData();
+  const journeys = useJourneys();
 
   // Zero is today. One is yesterday, and so on back.
   const [daysBack, setDaysBack] = useState(0);
@@ -179,10 +181,11 @@ export default function Today() {
     </View>
   );
 
-  // Shown only while taps cannot be sent. It floats over the page, so
-  // nothing moves when it comes and goes.
+  // Shown only while taps or Journey changes cannot be sent. It floats over
+  // the page, so nothing moves when it comes and goes.
+  const unsent = data.waiting + journeys.waiting;
   const waiting =
-    data.waiting > 0 ? (
+    unsent > 0 ? (
       <View
         pointerEvents="none"
         accessibilityLiveRegion="polite"
@@ -203,8 +206,8 @@ export default function Today() {
               color: color.muted,
             }}
           >
-            Offline. {data.waiting} {data.waiting === 1 ? "change" : "changes"}{" "}
-            will send when you reconnect.
+            Offline. {unsent} {unsent === 1 ? "change" : "changes"} will send
+            when you reconnect.
           </Text>
         </View>
       </View>

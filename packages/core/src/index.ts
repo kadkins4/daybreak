@@ -91,3 +91,4 @@ export {
   type FlightPath,
   type FlightPlan,
 } from "./flight";
+export { replay, wasRefused, type QueuedChange } from "./outbox";

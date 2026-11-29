@@ -6,6 +6,55 @@ import type maplibregl from "maplibre-gl";
 // Free OpenStreetMap tiles from OpenFreeMap. See docs/adr/0010.
 export const STYLE = "https://tiles.openfreemap.org/styles/dark";
 
+// What the maps draw on when the real map cannot be fetched: flat ground
+// with no roads, towns or water. The route, the airports and the plane are
+// Daybreak's own and still show. Names need lettering from the same
+// service, so they stay missing until the connection is back.
+const PLAIN: maplibregl.StyleSpecification = {
+  version: 8,
+  glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
+  sources: {},
+  layers: [
+    { id: "ground", type: "background", paint: { "background-color": "#000" } },
+  ],
+};
+
+const offline = () =>
+  typeof navigator !== "undefined" && navigator.onLine === false;
+
+/** The style to open a map with: the real one unless there is no connection. */
+export const firstStyle = () => (offline() ? PLAIN : STYLE);
+
+/**
+ * Calls `ready` once the map can be drawn on. If the real map cannot be
+ * fetched it falls back to the plain one first, and tells `ready` so.
+ */
+export function whenStyled(
+  map: maplibregl.Map,
+  ready: (plain: boolean) => void
+) {
+  let plain = offline();
+  let done = false;
+  map.on("style.load", () => {
+    if (done) return;
+    done = true;
+    ready(plain);
+  });
+  map.on("error", () => {
+    // Later errors are single tiles or letters failing, which the map
+    // survives. Only a style that never arrived needs the fallback.
+    if (done || plain) return;
+    plain = true;
+    map.setStyle(PLAIN, { diff: false });
+  });
+}
+
+/** Runs `again` when the connection comes back. Returns how to stop. */
+export function onReconnect(again: () => void) {
+  window.addEventListener("online", again);
+  return () => window.removeEventListener("online", again);
+}
+
 export const BLACK: Rgb = [0, 0, 0];
 export const TEXT: Rgb = [246, 241, 234];
 

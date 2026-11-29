@@ -88,7 +88,7 @@ Time left is worked out from the banked flying time and the last resume, so ever
 
 - The map is MapLibre on OpenFreeMap tiles. See `docs/adr/0010-journey-maps-use-maplibre-on-openstreetmap-tiles.md`.
 - MapLibre is held at version 5. Version 6 loads its background worker in a way the app's bundler cannot package.
-- The map needs a connection to load. If the tiles fail, the flight still runs and the strip still counts down.
+- **No connection.** A Journey keeps working on a screen that is already open. Taking off, pausing, resuming and landing are kept on that screen in order and sent when the connection is back, the same as Habit taps. While they wait, the strip and Today say so. If another screen started a different Journey in the meantime, the one made offline is dropped. If the map cannot be fetched, the flight is drawn on plain dark ground with the route, the airports and the plane, and the real map comes back with the connection. Opening Daybreak with no connection at all is not covered.
 - Airports, distance, flight time, the route, the U-turn and the Diversion rule live in `packages/core` with tests.
 - The landing summary shows once on each screen, for up to 18 hours after the landing. Which summaries a screen has shown is kept on that screen.
 - For testing, `?fly=60` in the address makes flights run sixty times faster on that screen. It saves times that are ahead of the real clock, so use it only with a test login, and on one screen at a time.
