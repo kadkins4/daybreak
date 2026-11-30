@@ -1,15 +1,17 @@
 import {
   deviceTimeZone,
   formatNight,
-  lastNights,
+  SLEEP_RANGES,
   nightForMorning,
   nightLogged,
+  nightsInRange,
   sleepNumberLines,
   sleepNumbers,
   sleepReportText,
   sleepRow,
+  type SleepRange,
 } from "@daybreak/core";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import {
   Platform,
@@ -24,7 +26,12 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Glow } from "@/components/Glow";
 import { RoundButton } from "@/components/RoundButton";
 import { SleepPrint, canPrint, printSleepLog } from "@/components/SleepPrint";
-import { TextButton, mutedText } from "@/components/SleepParts";
+import {
+  RangeSwitch,
+  TextButton,
+  mutedText,
+  rangeTitle,
+} from "@/components/SleepParts";
 import { useSky } from "@/lib/sky";
 import { useSleep } from "@/lib/sleep";
 import { usePageTitle } from "@/lib/title";
@@ -51,7 +58,16 @@ function Loaded() {
   const { now } = useSky();
   const sleep = useSleep();
 
-  const days = lastNights(nightForMorning(now, deviceTimeZone()), 14);
+  // Opens on the range chosen in the Sleep Log.
+  const asked = useLocalSearchParams<{ range?: string }>().range;
+  const [range, setRange] = useState<SleepRange>(
+    () => SLEEP_RANGES.find((option) => String(option) === asked) ?? 14
+  );
+  const days = nightsInRange(
+    nightForMorning(now, deviceTimeZone()),
+    range,
+    sleep.entries
+  );
   const logged = days.filter((day) => nightLogged(sleep.entries[day]));
   const lines = sleepNumberLines(
     sleepNumbers(logged.map((day) => sleep.entries[day]))
@@ -135,7 +151,10 @@ function Loaded() {
         {shared ? <Text style={mutedText}>{shared}</Text> : null}
 
         <View style={[tile(26), { padding: 16, gap: 8 }]}>
-          <Text style={label}>Last 14 Nights</Text>
+          <Text style={label}>{rangeTitle(range)}</Text>
+          <View style={{ marginVertical: 4 }}>
+            <RangeSwitch value={range} onChange={setRange} />
+          </View>
           {lines.map(([name, value]) => (
             <View key={name} style={{ flexDirection: "row", gap: 12 }}>
               <Text style={{ ...mutedText, flex: 1 }}>{name}</Text>
@@ -183,13 +202,14 @@ function Loaded() {
             ["Woke up", row.wake],
             ["Hours", row.hours],
             ["Paralysis or intense dreams", row.paralysisOrDreams],
+            ["Night wakings", row.nightWakings],
             ["Wake-up state", row.wakeState],
+            ["Mood on waking", row.mood],
             ["Energy dip", row.energyDip],
             ["Nap", row.nap],
             ["Last caffeine", row.caffeine],
             ["Wind-down", row.windDown],
             ["Supplements", row.supplements],
-            ["Position", row.position],
             ["Note", row.note],
           ];
           return (

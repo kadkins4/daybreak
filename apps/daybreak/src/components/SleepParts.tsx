@@ -1,4 +1,8 @@
 import {
+  SLEEP_RANGES,
+  WAKE_COUNTS,
+  WAKE_MOODS,
+  WAKE_REASONS,
   formatClock,
   formatHours,
   minutesSlept,
@@ -6,7 +10,9 @@ import {
   timeFieldValue,
   type SleepEntry,
   type SleepPatch,
+  type SleepRange,
   type Supplement,
+  type WakeReason,
 } from "@daybreak/core";
 import { createElement, useState, type ReactNode } from "react";
 import { Platform, Pressable, Text, TextInput, View } from "react-native";
@@ -100,8 +106,85 @@ export function TextButton({
   );
 }
 
-/** A row of large buttons where one is chosen. Tap the chosen one to clear. */
+/** One button in a row of choices. Pills size to their words and wrap. */
+function ChoiceButton({
+  title,
+  chosen,
+  pill,
+  role,
+  onPress,
+}: {
+  title: string;
+  chosen: boolean;
+  pill?: boolean;
+  role: "radio" | "checkbox";
+  onPress: () => void;
+}) {
+  const { accent } = useSky();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole={role}
+      accessibilityState={{ checked: chosen }}
+      style={{
+        ...(pill ? { paddingHorizontal: 16 } : { flex: 1 }),
+        minHeight: pill ? 44 : 48,
+        borderRadius: pill ? 22 : 14,
+        borderWidth: 1,
+        alignItems: "center",
+        justifyContent: "center",
+        borderColor: chosen ? accent(0.55) : color.border,
+        backgroundColor: chosen ? accent(0.2) : "rgba(255,255,255,0.06)",
+      }}
+    >
+      <Text
+        style={{ fontFamily: font.medium, fontSize: 15, color: color.text }}
+      >
+        {title}
+      </Text>
+    </Pressable>
+  );
+}
+
+const row = { flexDirection: "row", gap: 8 } as const;
+const pills = { ...row, flexWrap: "wrap" } as const;
+
+/** A row of buttons where one is chosen. Tap the chosen one to clear. */
 function Choice<T extends string | number | boolean>({
+  label,
+  options,
+  value,
+  onChange,
+  pill,
+}: {
+  label: string;
+  options: readonly { value: T; title: string }[];
+  value: T | null;
+  onChange: (value: T | null) => void;
+  pill?: boolean;
+}) {
+  return (
+    <View
+      accessibilityRole="radiogroup"
+      accessibilityLabel={label}
+      style={pill ? pills : row}
+    >
+      {options.map((option) => (
+        <ChoiceButton
+          key={String(option.value)}
+          title={option.title}
+          chosen={value === option.value}
+          pill={pill}
+          role="radio"
+          onPress={() => onChange(value === option.value ? null : option.value)}
+        />
+      ))}
+    </View>
+  );
+}
+
+/** Pills where any number can be chosen. */
+function MultiChoice<T extends string>({
   label,
   options,
   value,
@@ -109,48 +192,60 @@ function Choice<T extends string | number | boolean>({
 }: {
   label: string;
   options: readonly { value: T; title: string }[];
-  value: T | null;
-  onChange: (value: T | null) => void;
+  value: readonly T[];
+  onChange: (value: T[]) => void;
 }) {
-  const { accent } = useSky();
   return (
-    <View
-      accessibilityRole="radiogroup"
-      accessibilityLabel={label}
-      style={{ flexDirection: "row", gap: 8 }}
-    >
+    <View accessibilityLabel={label} style={pills}>
       {options.map((option) => {
-        const chosen = value === option.value;
+        const chosen = value.includes(option.value);
         return (
-          <Pressable
-            key={String(option.value)}
-            onPress={() => onChange(chosen ? null : option.value)}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: chosen }}
-            style={{
-              flex: 1,
-              minHeight: 48,
-              borderRadius: 14,
-              borderWidth: 1,
-              alignItems: "center",
-              justifyContent: "center",
-              borderColor: chosen ? accent(0.55) : color.border,
-              backgroundColor: chosen ? accent(0.2) : "rgba(255,255,255,0.06)",
-            }}
-          >
-            <Text
-              style={{
-                fontFamily: font.medium,
-                fontSize: 15,
-                color: color.text,
-              }}
-            >
-              {option.title}
-            </Text>
-          </Pressable>
+          <ChoiceButton
+            key={option.value}
+            title={option.title}
+            chosen={chosen}
+            pill
+            role="checkbox"
+            onPress={() =>
+              onChange(
+                chosen
+                  ? value.filter((item) => item !== option.value)
+                  : [...value, option.value]
+              )
+            }
+          />
         );
       })}
     </View>
+  );
+}
+
+const named = <T extends string>(names: readonly [T, string][]) =>
+  names.map(([value, title]) => ({ value, title }));
+
+/** "Last 14 Nights", or "All Nights". */
+export const rangeTitle = (range: SleepRange) =>
+  range === "all" ? "All Nights" : `Last ${range} Nights`;
+
+/** Picks how far back the list and the Doctor View look. */
+export function RangeSwitch({
+  value,
+  onChange,
+}: {
+  value: SleepRange;
+  onChange: (range: SleepRange) => void;
+}) {
+  return (
+    <Choice
+      label="How many Nights to show"
+      options={SLEEP_RANGES.map((range) => ({
+        value: range,
+        title: range === "all" ? "All" : String(range),
+      }))}
+      value={value}
+      // Tapping the chosen one again keeps it.
+      onChange={(range) => onChange(range ?? value)}
+    />
   );
 }
 
@@ -174,25 +269,34 @@ function TimeField({
 }) {
   const [typed, setTyped] = useState(timeFieldValue(value));
   if (Platform.OS === "web") {
-    return createElement("input", {
-      type: "time",
-      "aria-label": label,
-      value: timeFieldValue(value),
-      onChange: (event: { target: { value: string } }) =>
-        onChange(parseTimeField(event.target.value)),
-      style: {
-        ...input,
-        borderStyle: "solid",
-        boxSizing: "border-box",
-        width: "100%",
-        minWidth: 0,
-        flex: 1,
-        colorScheme: "dark",
-        fontFamily: "Inter_400Regular, system-ui, sans-serif",
-        appearance: "none",
-        WebkitAppearance: "none",
-      },
-    });
+    // The box holds the height. An iPhone draws an empty time field with no
+    // height of its own, so the field fills the box instead of sizing itself.
+    return (
+      <View style={{ flex: 1, minWidth: 0, height: 48 }}>
+        {createElement("input", {
+          type: "time",
+          "aria-label": label,
+          value: timeFieldValue(value),
+          onChange: (event: { target: { value: string } }) =>
+            onChange(parseTimeField(event.target.value)),
+          style: {
+            ...input,
+            display: "block",
+            borderStyle: "solid",
+            boxSizing: "border-box",
+            width: "100%",
+            height: 48,
+            minHeight: 48,
+            margin: 0,
+            textAlign: "left",
+            colorScheme: "dark",
+            fontFamily: "Inter_400Regular, system-ui, sans-serif",
+            appearance: "none",
+            WebkitAppearance: "none",
+          },
+        })}
+      </View>
+    );
   }
   return (
     <TextInput
@@ -240,7 +344,7 @@ interface FormProps {
 
 const text = (value: string) => value.trim() || null;
 
-/** Before bed: caffeine, wind-down, supplements and starting position. */
+/** Before bed: caffeine, wind-down and supplements. */
 export function EveningForm({
   entry,
   onSave,
@@ -253,7 +357,6 @@ export function EveningForm({
   const [supplements, setSupplements] = useState<Supplement[]>(
     entry?.supplements ?? lastSupplements
   );
-  const [position, setPosition] = useState(entry?.position ?? null);
 
   const change = (index: number, patch: Partial<Supplement>) =>
     setSupplements((list) =>
@@ -359,18 +462,6 @@ export function EveningForm({
         </View>
       </Field>
 
-      <Field name="Starting sleep position">
-        <Choice
-          label="Starting sleep position"
-          options={[
-            { value: "side", title: "Side" },
-            { value: "back", title: "Back" },
-          ]}
-          value={position}
-          onChange={setPosition}
-        />
-      </Field>
-
       <SaveRow
         disabled={windDown === null}
         hint="Answer the wind-down question to save."
@@ -387,7 +478,6 @@ export function EveningForm({
                 minutes: item.minutes,
               }))
               .filter((item) => item.name),
-            position,
           })
         }
       />
@@ -395,7 +485,7 @@ export function EveningForm({
   );
 }
 
-/** On waking: the two times, paralysis or dreams, and wake-up state. */
+/** On waking: the two times, night wakings, paralysis or dreams, and mood. */
 export function MorningForm({
   entry,
   onSave,
@@ -415,6 +505,14 @@ export function MorningForm({
     entry?.paralysisNote ?? ""
   );
   const [wakeState, setWakeState] = useState(entry?.wakeState ?? null);
+  const [sleptThrough, setSleptThrough] = useState(entry?.sleptThrough ?? null);
+  const [wakeCount, setWakeCount] = useState(entry?.wakeCount ?? null);
+  const [wakeReasons, setWakeReasons] = useState<WakeReason[]>(
+    entry?.wakeReasons ?? []
+  );
+  const [backToSleep, setBackToSleep] = useState(entry?.backToSleep ?? null);
+  const [mood, setMood] = useState(entry?.mood ?? null);
+  const woke = sleptThrough === false;
   const timed = lightsOut !== null && wake !== null;
   const copied =
     entry?.lightsOut == null && lastLightsOut !== null
@@ -452,6 +550,44 @@ export function MorningForm({
         ) : null}
       </Text>
 
+      <Field name="Slept straight through">
+        <Choice
+          label="Slept straight through"
+          options={YES_NO}
+          value={sleptThrough}
+          onChange={setSleptThrough}
+        />
+      </Field>
+      {woke ? (
+        <>
+          <Field name="How often you woke" hint="optional">
+            <Choice
+              label="How often you woke"
+              options={named(WAKE_COUNTS)}
+              value={wakeCount}
+              onChange={setWakeCount}
+              pill
+            />
+          </Field>
+          <Field name="What woke you" hint="pick any">
+            <MultiChoice
+              label="What woke you"
+              options={named(WAKE_REASONS)}
+              value={wakeReasons}
+              onChange={setWakeReasons}
+            />
+          </Field>
+          <Field name="Back to sleep easily">
+            <Choice
+              label="Back to sleep easily"
+              options={YES_NO}
+              value={backToSleep}
+              onChange={setBackToSleep}
+            />
+          </Field>
+        </>
+      ) : null}
+
       <Field name="Paralysis or intense dreams" hint="at sleep onset">
         <Choice
           label="Paralysis or intense dreams"
@@ -484,6 +620,16 @@ export function MorningForm({
         />
       </Field>
 
+      <Field name="Mood on waking">
+        <Choice
+          label="Mood on waking"
+          options={named(WAKE_MOODS)}
+          value={mood}
+          onChange={setMood}
+          pill
+        />
+      </Field>
+
       <SaveRow
         disabled={!timed}
         hint="Set both times to save."
@@ -495,6 +641,11 @@ export function MorningForm({
             paralysisOrDreams: paralysis,
             paralysisNote: paralysis ? text(paralysisNote) : null,
             wakeState,
+            sleptThrough,
+            wakeCount: woke ? wakeCount : null,
+            wakeReasons: woke ? wakeReasons : null,
+            backToSleep: woke ? backToSleep : null,
+            mood,
           })
         }
       />

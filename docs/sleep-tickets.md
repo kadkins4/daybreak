@@ -1,6 +1,6 @@
 # Sleep Log Tickets
 
-Five tickets that build `docs/sleep-spec.md`. All five are built. Tickets 3 to 5 were checked on a laptop at phone width, signed out, with made-up entries held on the screen. They still need Kenny's run through signed in on his phone: an entry reaching the backend and a second screen, the time pickers by touch, and Print and Share from the home screen app.
+Six tickets that build `docs/sleep-spec.md`. All six are built. Tickets 3 to 5 were checked on a laptop at phone width, signed out, with made-up entries held on the screen. They still need Kenny's run through signed in on his phone: an entry reaching the backend and a second screen, the time pickers by touch, and Print and Share from the home screen app.
 
 ### 1. Night and sleep maths (done)
 
@@ -31,3 +31,9 @@ The three checks, the last 14 Nights, editing an earlier Night, and the Sleep bu
 The numbers, the Appointment Notes box, the table, Print and Share.
 
 - **Done when:** printing gives a black-on-white page with the notes above the table.
+
+### 6. Night wakings, mood and ranges (done)
+
+After Kenny's first night with it. Starting sleep position is removed. The Morning Check asks whether he slept straight through, and if not how often he woke, why, and whether he got back to sleep easily, then his mood on waking. The list and the Doctor View can show 7, 14, 30 or all Nights. The time fields keep their height when empty.
+
+- **Done when:** a Night marked "woke for no clear reason" is counted on the Doctor View, and "All" still shows the first Night after day 14.

@@ -3,6 +3,32 @@ import { formatClock } from "./weather";
 
 export type SleepPosition = "side" | "back";
 export type WakeState = "awake" | "groggy";
+export type WakeCount = "once" | "few" | "many";
+export type WakeReason =
+  "bathroom" | "noise" | "dream" | "discomfort" | "none" | "other";
+export type WakeMood = "refreshed" | "fine" | "frustrated" | "anxious";
+
+/** The choices in the order they are shown, with their names. */
+export const WAKE_COUNTS: readonly [WakeCount, string][] = [
+  ["once", "Once"],
+  ["few", "A few times"],
+  ["many", "Many"],
+];
+export const WAKE_REASONS: readonly [WakeReason, string][] = [
+  ["bathroom", "Bathroom"],
+  ["noise", "Noise"],
+  ["dream", "Dream or nightmare"],
+  ["discomfort", "Discomfort"],
+  ["none", "No clear reason"],
+  ["other", "Other"],
+];
+export const WAKE_MOODS: readonly [WakeMood, string][] = [
+  ["refreshed", "Refreshed"],
+  ["fine", "Fine"],
+  ["frustrated", "Frustrated"],
+  ["anxious", "Anxious"],
+];
+
 export type SleepCheck = "evening" | "morning" | "afternoon";
 
 export interface Supplement {
@@ -23,6 +49,7 @@ export interface SleepEntry {
   lastCaffeine: number | null;
   windDown: boolean | null;
   supplements: Supplement[] | null;
+  /** No longer asked. Kept so Nights that have it still load. */
   position: SleepPosition | null;
   // Morning Check
   lightsOut: number | null;
@@ -30,6 +57,12 @@ export interface SleepEntry {
   paralysisOrDreams: boolean | null;
   paralysisNote: string | null;
   wakeState: WakeState | null;
+  sleptThrough: boolean | null;
+  // The next three only mean something when he did not sleep through.
+  wakeCount: WakeCount | null;
+  wakeReasons: WakeReason[] | null;
+  backToSleep: boolean | null;
+  mood: WakeMood | null;
   // Afternoon Check
   energyDip: number | null;
   napped: boolean | null;
@@ -53,6 +86,11 @@ export function emptySleepEntry(day: DayKey): SleepEntry {
     paralysisOrDreams: null,
     paralysisNote: null,
     wakeState: null,
+    sleptThrough: null,
+    wakeCount: null,
+    wakeReasons: null,
+    backToSleep: null,
+    mood: null,
     energyDip: null,
     napped: null,
     napMinutes: null,
@@ -170,6 +208,32 @@ export function lastNights(end: DayKey, count: number): DayKey[] {
   return Array.from({ length: count }, (_, index) => addDays(end, -index));
 }
 
+/** How far back the list and the Doctor View look. */
+export type SleepRange = 7 | 14 | 30 | "all";
+export const SLEEP_RANGES: readonly SleepRange[] = [7, 14, 30, "all"];
+
+/**
+ * The Nights in a range ending at one, newest first. "All" goes back to the
+ * first Night with anything in it, and is never shorter than a week.
+ */
+export function nightsInRange(
+  end: DayKey,
+  range: SleepRange,
+  entries: Readonly<Record<DayKey, SleepEntry>>
+): DayKey[] {
+  if (range !== "all") return lastNights(end, range);
+  const first = Object.keys(entries)
+    .filter((day) => day <= end && nightLogged(entries[day]))
+    .sort()[0];
+  const days: DayKey[] = [];
+  for (let day = end; days.length < 7 || (first && day >= first);) {
+    days.push(day);
+    day = addDays(day, -1);
+    if (days.length >= 400) break;
+  }
+  return days;
+}
+
 /** A Night's date for a list, e.g. "Sun 11/29". */
 export function formatNight(day: DayKey, locale = "en-US"): string {
   const weekday = new Intl.DateTimeFormat(locale, {
@@ -220,6 +284,13 @@ export interface SleepNumbers {
   windDown: Tally;
   napped: Tally;
   averageEnergyDip: number | null;
+  sleptThrough: Tally;
+  /** Of the Nights he woke in: how many he got back to sleep easily. */
+  backToSleep: Tally;
+  /** How many Nights each reason for waking was marked. */
+  wakeReasons: Record<WakeReason, number>;
+  /** How many Nights each mood was picked. */
+  moods: Record<WakeMood, number>;
 }
 
 const mean = (values: number[]) =>
@@ -250,6 +321,19 @@ export function sleepNumbers(entries: readonly SleepEntry[]): SleepNumbers {
   const dips = logged
     .map((entry) => entry.energyDip)
     .filter((value): value is number => value !== null);
+  const woke = logged.filter((entry) => entry.sleptThrough === false);
+  const wakeReasons = Object.fromEntries(
+    WAKE_REASONS.map(([reason]) => [
+      reason,
+      woke.filter((entry) => entry.wakeReasons?.includes(reason)).length,
+    ])
+  ) as Record<WakeReason, number>;
+  const moods = Object.fromEntries(
+    WAKE_MOODS.map(([mood]) => [
+      mood,
+      logged.filter((entry) => entry.mood === mood).length,
+    ])
+  ) as Record<WakeMood, number>;
   const averageSlept = mean(slept);
   const averageDip = mean(dips);
   return {
@@ -271,11 +355,40 @@ export function sleepNumbers(entries: readonly SleepEntry[]): SleepNumbers {
     napped: tally(logged.map((entry) => entry.napped)),
     averageEnergyDip:
       averageDip === null ? null : Math.round(averageDip * 10) / 10,
+    sleptThrough: tally(logged.map((entry) => entry.sleptThrough)),
+    backToSleep: tally(woke.map((entry) => entry.backToSleep)),
+    wakeReasons,
+    moods,
   };
 }
 
 const yesNo = (value: boolean | null) =>
   value === null ? "" : value ? "Yes" : "No";
+
+function nameOf<T extends string>(
+  names: readonly [T, string][],
+  value: T | null
+): string {
+  return names.find(([key]) => key === value)?.[1] ?? "";
+}
+
+/** "Slept through", or how often he woke, why, and how getting back went. */
+function nightWakings(entry: SleepEntry): string {
+  if (entry.sleptThrough === null) return "";
+  if (entry.sleptThrough) return "Slept through";
+  const often = { once: "once", few: "a few times", many: "many times" };
+  return [
+    entry.wakeCount ? `Woke ${often[entry.wakeCount]}` : "Woke",
+    WAKE_REASONS.filter(([reason]) => entry.wakeReasons?.includes(reason))
+      .map(([, name]) => name)
+      .join(", "),
+    entry.backToSleep === null
+      ? ""
+      : `Back to sleep easily: ${entry.backToSleep ? "yes" : "no"}`,
+  ]
+    .filter(Boolean)
+    .join(". ");
+}
 
 /** One Night as the cells of a Doctor View row. Empty where not answered. */
 export interface SleepRow {
@@ -290,7 +403,8 @@ export interface SleepRow {
   caffeine: string;
   windDown: string;
   supplements: string;
-  position: string;
+  nightWakings: string;
+  mood: string;
   note: string;
 }
 
@@ -332,10 +446,21 @@ export function sleepRow(day: DayKey, entry: SleepEntry | undefined): SleepRow {
           .join(" ")
       )
       .join("; "),
-    position:
-      e.position === null ? "" : e.position === "side" ? "Side" : "Back",
+    nightWakings: nightWakings(e),
+    mood: nameOf(WAKE_MOODS, e.mood),
     note: e.note ?? "",
   };
+}
+
+/** "Bathroom 2, No clear reason 3": each choice marked at least once. */
+function counted<T extends string>(
+  names: readonly [T, string][],
+  counts: Record<T, number>
+): string {
+  return names
+    .filter(([key]) => counts[key] > 0)
+    .map(([key, name]) => `${name} ${counts[key]}`)
+    .join(", ");
 }
 
 /** The lines of numbers at the top of the Doctor View. */
@@ -366,6 +491,18 @@ export function sleepNumberLines(numbers: SleepNumbers): [string, string][] {
     ],
     ["Paralysis or intense dreams", of(numbers.paralysisOrDreams)],
     ["Woke groggy", of(numbers.groggy)],
+    ["Slept straight through", of(numbers.sleptThrough)],
+    [
+      "Reasons for waking in the night",
+      counted(WAKE_REASONS, numbers.wakeReasons),
+    ],
+    [
+      "Back to sleep easily",
+      numbers.backToSleep.answered === 0
+        ? ""
+        : `${numbers.backToSleep.yes} of ${numbers.backToSleep.answered} nights woken`,
+    ],
+    ["Mood on waking", counted(WAKE_MOODS, numbers.moods)],
     [
       "Average afternoon energy dip (1 to 5)",
       numbers.averageEnergyDip === null
@@ -400,12 +537,13 @@ export function sleepReportText(
       ["Hours", row.hours],
       ["Paralysis or intense dreams", row.paralysisOrDreams],
       ["Wake-up state", row.wakeState],
+      ["Night wakings", row.nightWakings],
+      ["Mood on waking", row.mood],
       ["Energy dip", row.energyDip],
       ["Nap", row.nap],
       ["Last caffeine", row.caffeine],
       ["Wind-down", row.windDown],
       ["Supplements", row.supplements],
-      ["Position", row.position],
       ["Note", row.note],
     ];
     out.push(

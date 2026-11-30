@@ -4,16 +4,17 @@ import {
   dueCheck,
   formatClock,
   formatNight,
-  lastNights,
   minutesIntoDay,
   nightForEvening,
   nightForMorning,
   nightLogged,
+  nightsInRange,
   sleepLine,
   sleepRow,
   type DayKey,
   type SleepCheck,
   type SleepEntry,
+  type SleepRange,
 } from "@daybreak/core";
 import { useRouter } from "expo-router";
 import { useState } from "react";
@@ -27,8 +28,10 @@ import {
   AfternoonForm,
   EveningForm,
   MorningForm,
+  RangeSwitch,
   TextButton,
   mutedText,
+  rangeTitle,
 } from "@/components/SleepParts";
 import { useSky } from "@/lib/sky";
 import { useSleep } from "@/lib/sleep";
@@ -57,10 +60,15 @@ function summary(entry: SleepEntry | undefined, check: SleepCheck): string {
           row.caffeine && `Caffeine ${row.caffeine.toLowerCase()}`,
           `Wind-down ${row.windDown.toLowerCase()}`,
           row.supplements,
-          row.position,
         ]
       : check === "morning"
-        ? [sleepLine(entry), row.wakeState, paralysis]
+        ? [
+            sleepLine(entry),
+            row.nightWakings,
+            row.wakeState,
+            row.mood,
+            paralysis,
+          ]
         : [
             `Dip ${row.energyDip}`,
             row.nap && `Nap ${row.nap.toLowerCase()}`,
@@ -123,9 +131,11 @@ export default function SleepLog() {
     return null;
   };
 
-  const nights = lastNights(
+  const [range, setRange] = useState<SleepRange>(14);
+  const nights = nightsInRange(
     nightLogged(sleep.entries[tonight]) ? tonight : today,
-    14
+    range,
+    sleep.entries
   );
 
   return (
@@ -164,7 +174,7 @@ export default function SleepLog() {
           </Text>
           <TextButton
             title="For the doctor"
-            onPress={() => router.push("/sleep/doctor")}
+            onPress={() => router.push(`/sleep/doctor?range=${range}`)}
           />
         </View>
 
@@ -289,14 +299,19 @@ export default function SleepLog() {
         })}
 
         <View style={[tile(26), { padding: 16, gap: 4 }]}>
-          <Text style={[label, { marginBottom: 6 }]}>Last 14 Nights</Text>
+          <Text style={label}>{rangeTitle(range)}</Text>
+          <View style={{ marginVertical: 8 }}>
+            <RangeSwitch value={range} onChange={setRange} />
+          </View>
           {nights.map((day) => {
             const entry = sleep.entries[day];
             const logged = nightLogged(entry);
             const timed = entry?.lightsOut != null && entry.wake != null;
             const marks = [
               entry?.paralysisOrDreams ? "Paralysis or dreams" : "",
+              entry?.sleptThrough === false ? "Woke in the night" : "",
               entry?.wakeState === "groggy" ? "Groggy" : "",
+              entry?.mood ? sleepRow(day, entry).mood : "",
               entry?.energyDip != null ? `Dip ${entry.energyDip}` : "",
             ].filter(Boolean);
             return (

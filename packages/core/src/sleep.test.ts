@@ -8,10 +8,12 @@ import {
   formatNight,
   lastNights,
   minutesSlept,
+  nightsInRange,
   nightForEvening,
   nightForMorning,
   parseTimeField,
   sleepLine,
+  sleepNumberLines,
   sleepNumbers,
   sleepReportText,
   sleepRow,
@@ -172,7 +174,11 @@ describe("the Doctor View", () => {
       energyDip: 4,
       napped: false,
       supplements: [{ name: "L-theanine", dose: "200 mg", minutes: 1320 }],
-      position: "side",
+      sleptThrough: false,
+      wakeCount: "few",
+      wakeReasons: ["none", "bathroom"],
+      backToSleep: false,
+      mood: "frustrated",
     }),
     entry("2026-11-28", {
       windDown: false,
@@ -182,6 +188,8 @@ describe("the Doctor View", () => {
       wakeState: "groggy",
       energyDip: 2,
       noCaffeine: true,
+      sleptThrough: true,
+      mood: "fine",
     }),
     entry("2026-11-27"),
   ];
@@ -193,6 +201,21 @@ describe("the Doctor View", () => {
       "2026-11-27",
     ]);
     expect(formatNight("2026-11-29")).toBe("Sun 11/29");
+  });
+
+  it("lists the Nights in a range", () => {
+    const byDay = Object.fromEntries(nights.map((item) => [item.day, item]));
+    expect(nightsInRange("2026-11-29", 7, byDay)).toHaveLength(7);
+    expect(nightsInRange("2026-11-29", 30, byDay)).toHaveLength(30);
+    // All: never shorter than a week.
+    expect(nightsInRange("2026-11-29", "all", byDay)).toHaveLength(7);
+    const old = {
+      ...byDay,
+      "2026-11-01": entry("2026-11-01", { wake: 300, lightsOut: 0 }),
+    };
+    const all = nightsInRange("2026-11-29", "all", old);
+    expect(all[0]).toBe("2026-11-29");
+    expect(all[all.length - 1]).toBe("2026-11-01");
   });
 
   it("adds up only Nights that were logged", () => {
@@ -208,6 +231,19 @@ describe("the Doctor View", () => {
     expect(numbers.windDown).toEqual({ yes: 1, answered: 2 });
     expect(numbers.napped).toEqual({ yes: 0, answered: 1 });
     expect(numbers.averageEnergyDip).toBe(3);
+    expect(numbers.sleptThrough).toEqual({ yes: 1, answered: 2 });
+    expect(numbers.backToSleep).toEqual({ yes: 0, answered: 1 });
+    expect(numbers.wakeReasons).toMatchObject({
+      none: 1,
+      bathroom: 1,
+      noise: 0,
+    });
+    expect(numbers.moods).toMatchObject({ frustrated: 1, fine: 1, anxious: 0 });
+    const lines = Object.fromEntries(sleepNumberLines(numbers));
+    expect(lines["Reasons for waking in the night"]).toBe(
+      "Bathroom 1, No clear reason 1"
+    );
+    expect(lines["Mood on waking"]).toBe("Fine 1, Frustrated 1");
   });
 
   it("gives nulls when nothing is logged", () => {
@@ -228,10 +264,15 @@ describe("the Doctor View", () => {
       energyDip: "4",
       nap: "No",
       supplements: "L-theanine 200 mg at 10:00 PM",
-      position: "Side",
+      nightWakings:
+        "Woke a few times. Bathroom, No clear reason. Back to sleep easily: no",
+      mood: "Frustrated",
     });
     expect(sleepRow("2026-11-28", nights[1]).caffeine).toBe("None");
     expect(sleepRow("2026-11-27", undefined).hours).toBe("");
+    expect(sleepRow("2026-11-28", nights[1]).nightWakings).toBe(
+      "Slept through"
+    );
   });
 
   it("writes the text to share, leaving out empty Nights", () => {
