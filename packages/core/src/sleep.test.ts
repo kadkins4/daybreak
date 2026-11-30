@@ -124,7 +124,7 @@ describe("dueCheck", () => {
     const today = entry("2026-11-29", {
       lightsOut: 1350,
       wake: 270,
-      energyDip: 3,
+      energy: "high",
     });
     const tonight = entry("2026-11-30", { windDown: true });
     expect(
@@ -168,15 +168,16 @@ describe("the Doctor View", () => {
       windDown: true,
       lightsOut: 1350,
       wake: 270,
-      paralysisOrDreams: true,
-      paralysisNote: "could not move",
+      sleepParalysis: true,
+      intenseDream: false,
+      dreams: "falling",
       wakeState: "awake",
-      energyDip: 4,
+      energy: "low",
       napped: false,
       supplements: [{ name: "L-theanine", dose: "200 mg", minutes: 1320 }],
       sleptThrough: false,
       wakeCount: "few",
-      wakeReasons: ["none", "bathroom"],
+      wakeReasons: ["none", "paralysis"],
       backToSleep: false,
       mood: "frustrated",
     }),
@@ -184,9 +185,8 @@ describe("the Doctor View", () => {
       windDown: false,
       lightsOut: 30,
       wake: 6 * 60 + 30,
-      paralysisOrDreams: false,
       wakeState: "groggy",
-      energyDip: 2,
+      energy: "usual",
       noCaffeine: true,
       sleptThrough: true,
       mood: "fine",
@@ -226,22 +226,23 @@ describe("the Doctor View", () => {
     // 10:30 pm and 12:30 am average to 11:30 pm, not 11:30 am.
     expect(numbers.averageLightsOut).toBe(23 * 60 + 30);
     expect(numbers.averageWake).toBe(5 * 60 + 30);
-    expect(numbers.paralysisOrDreams).toEqual({ yes: 1, answered: 2 });
+    expect(numbers.sleepParalysis).toEqual({ yes: 1, answered: 2 });
+    expect(numbers.intenseDream).toEqual({ yes: 0, answered: 2 });
     expect(numbers.groggy).toEqual({ yes: 1, answered: 2 });
     expect(numbers.windDown).toEqual({ yes: 1, answered: 2 });
     expect(numbers.napped).toEqual({ yes: 0, answered: 1 });
-    expect(numbers.averageEnergyDip).toBe(3);
+    expect(numbers.energy).toEqual({ low: 1, usual: 1, high: 0 });
     expect(numbers.sleptThrough).toEqual({ yes: 1, answered: 2 });
     expect(numbers.backToSleep).toEqual({ yes: 0, answered: 1 });
     expect(numbers.wakeReasons).toMatchObject({
       none: 1,
-      bathroom: 1,
+      paralysis: 1,
       noise: 0,
     });
     expect(numbers.moods).toMatchObject({ frustrated: 1, fine: 1, anxious: 0 });
     const lines = Object.fromEntries(sleepNumberLines(numbers));
     expect(lines["Reasons for waking in the night"]).toBe(
-      "Bathroom 1, No clear reason 1"
+      "Sleep paralysis 1, No clear reason 1"
     );
     expect(lines["Mood on waking"]).toBe("Fine 1, Frustrated 1");
   });
@@ -255,17 +256,18 @@ describe("the Doctor View", () => {
 
   it("writes a Night as table cells", () => {
     expect(sleepRow("2026-11-29", nights[0])).toMatchObject({
-      night: "Sun 11/29",
+      night: "Sat 11/28 into Sun 11/29",
       lightsOut: "10:30 PM",
       wake: "4:30 AM",
       hours: "6.0",
-      paralysisOrDreams: "Yes: could not move",
+      duringNight: "Sleep paralysis",
+      dreams: "falling",
       wakeState: "Wide awake",
-      energyDip: "4",
+      energy: "Low",
       nap: "No",
       supplements: "L-theanine 200 mg at 10:00 PM",
       nightWakings:
-        "Woke a few times. Bathroom, No clear reason. Back to sleep easily: no",
+        "Woke a few times. Sleep paralysis, No clear reason. Back to sleep easily: no",
       mood: "Frustrated",
     });
     expect(sleepRow("2026-11-28", nights[1]).caffeine).toBe("None");
@@ -285,7 +287,7 @@ describe("the Doctor View", () => {
     expect(text).toContain("Nights logged: 2");
     expect(text).toContain("Average sleep: 6.0 hrs");
     expect(text).toContain("Ask about a sleep study.");
-    expect(text).toContain("Sun 11/29 (date woke up)");
-    expect(text).not.toContain("Fri 11/27");
+    expect(text).toContain("Sat 11/28 into Sun 11/29");
+    expect(text).not.toContain("into Fri 11/27");
   });
 });

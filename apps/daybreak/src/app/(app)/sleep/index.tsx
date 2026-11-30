@@ -1,9 +1,11 @@
 import {
+  addDays,
   checkFilled,
   deviceTimeZone,
   dueCheck,
   formatClock,
   formatNight,
+  formatNightSpan,
   minutesIntoDay,
   nightForEvening,
   nightForMorning,
@@ -17,7 +19,7 @@ import {
   type SleepRange,
 } from "@daybreak/core";
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useRef, useState, type ComponentRef } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -38,22 +40,27 @@ import { useSleep } from "@/lib/sleep";
 import { usePageTitle } from "@/lib/title";
 import { color, font, label, tile } from "@/lib/ui";
 
+const CHECKS: SleepCheck[] = ["evening", "morning", "afternoon"];
+
 const TITLES: Record<SleepCheck, string> = {
   evening: "Evening Check",
   morning: "Morning Check",
   afternoon: "Afternoon Check",
 };
 
+/** When a check of a Night is filled: the evening is the day before. */
+function when(check: SleepCheck, night: DayKey): string {
+  if (check === "evening") {
+    return `${formatNight(addDays(night, -1))}, before bed`;
+  }
+  if (check === "morning") return `${formatNight(night)}, on waking`;
+  return `${formatNight(night)}, later that day`;
+}
+
 /** What a filled check says when it is closed. */
 function summary(entry: SleepEntry | undefined, check: SleepCheck): string {
   if (!entry || !checkFilled(entry, check)) return "Not filled";
   const row = sleepRow(entry.day, entry);
-  const paralysis =
-    entry.paralysisOrDreams === null
-      ? ""
-      : entry.paralysisOrDreams
-        ? `Paralysis or dreams${entry.paralysisNote ? `: ${entry.paralysisNote}` : ""}`
-        : "No paralysis or dreams";
   const parts =
     check === "evening"
       ? [
@@ -65,14 +72,19 @@ function summary(entry: SleepEntry | undefined, check: SleepCheck): string {
         ? [
             sleepLine(entry),
             row.nightWakings,
+            // Paralysis that woke him is already in the line before.
+            row.duringNight === "None"
+              ? ""
+              : row.duringNight
+                  .split(", ")
+                  .filter((mark) => !row.nightWakings.includes(mark))
+                  .join(", "),
             row.wakeState,
             row.mood,
-            paralysis,
           ]
         : [
-            `Dip ${row.energyDip}`,
+            row.energy && `Energy ${row.energy.toLowerCase()}`,
             row.nap && `Nap ${row.nap.toLowerCase()}`,
-            row.note,
           ];
   return parts.filter(Boolean).join(" · ");
 }
@@ -84,13 +96,19 @@ export default function SleepLog() {
   const { now, accent } = useSky();
   const sleep = useSleep();
   const timeZone = deviceTimeZone();
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
 
+  const minutes = minutesIntoDay(now, timeZone);
   const today = nightForMorning(now, timeZone);
   const tonight = nightForEvening(now, timeZone);
   const due = dueCheck(now, timeZone, (day) => sleep.entries[day]);
 
-  // An earlier Night being fixed, or null for the checks that belong to now.
-  const [fixing, setFixing] = useState<DayKey | null>(null);
+  // One Night is shown at a time. Until he picks one, it is the Night with
+  // the check that is due, or the one that fits the time of day.
+  const current = due?.day ?? (minutes >= 18 * 60 ? tonight : today);
+  const [picked, setPicked] = useState<DayKey | null>(null);
+  const night = picked ?? current;
+
   // The check that is open. Until he opens or closes one, it is the one that
   // is due, and nothing while the Sleep Log is still loading: a form opened
   // too early would start empty over answers that are already saved.
@@ -99,27 +117,24 @@ export default function SleepLog() {
   const open =
     chosen !== undefined
       ? chosen
-      : due && !loading
+      : due && !loading && due.day === night
         ? `${due.check}|${due.day}`
         : null;
 
-  const cards: { check: SleepCheck; day: DayKey }[] = fixing
-    ? [
-        { check: "evening", day: fixing },
-        { check: "morning", day: fixing },
-        { check: "afternoon", day: fixing },
-      ]
-    : tonight === today
-      ? [
-          { check: "evening", day: today },
-          { check: "morning", day: today },
-          { check: "afternoon", day: today },
-        ]
-      : [
-          { check: "morning", day: today },
-          { check: "afternoon", day: today },
-          { check: "evening", day: tonight },
-        ];
+  const show = (day: DayKey | null) => {
+    setPicked(day);
+    setOpen(undefined);
+  };
+
+  // "Tonight" is the Night not slept yet. "Last night" is the one just ended.
+  const stillUp =
+    minutes < 3 * 60 && !checkFilled(sleep.entries[today], "morning");
+  const nickname =
+    night === tonight && (tonight !== today || stillUp)
+      ? "Tonight"
+      : night === today
+        ? "Last night"
+        : "An earlier Night";
 
   /** The newest value of a field from the Nights before one. */
   const before = <T,>(day: DayKey, pick: (entry: SleepEntry) => T | null) => {
@@ -142,6 +157,7 @@ export default function SleepLog() {
     <View style={{ flex: 1 }}>
       <Glow />
       <ScrollView
+        ref={scroll}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           width: "100%",
@@ -180,53 +196,67 @@ export default function SleepLog() {
 
         {sleep.status === "error" ? (
           <Text style={mutedText}>
-            The Sleep Log could not be loaded. Anything you save here is kept
+            The Sleep Log could not be loaded. Anything you enter here is kept
             and sent when the connection is back.
           </Text>
         ) : null}
 
-        {fixing ? (
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: 12,
-            }}
-          >
-            <Text style={{ ...mutedText, flex: 1 }}>
-              Fixing the Night you woke {formatNight(fixing)}.
-            </Text>
-            <TextButton
-              title="Back to now"
-              onPress={() => {
-                setFixing(null);
-                setOpen(null);
-              }}
+        {/* Which Night the three checks below belong to. */}
+        <View style={[tile(26), { padding: 12, gap: 10 }]}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <RoundButton
+              icon="left"
+              label="The Night before"
+              size={44}
+              onPress={() => show(addDays(night, -1))}
+            />
+            <View style={{ flex: 1, alignItems: "center" }}>
+              <Text
+                accessibilityRole="header"
+                accessibilityLiveRegion="polite"
+                style={{
+                  fontFamily: font.semibold,
+                  fontSize: 17,
+                  color: color.text,
+                  textAlign: "center",
+                }}
+              >
+                {formatNightSpan(night)}
+              </Text>
+              <Text style={{ ...mutedText, fontSize: 13 }}>{nickname}</Text>
+            </View>
+            <RoundButton
+              icon="right"
+              label="The Night after"
+              size={44}
+              disabled={night >= tonight}
+              onPress={() => show(addDays(night, 1))}
             />
           </View>
-        ) : null}
+          {night !== current ? (
+            <View style={{ alignItems: "center" }}>
+              <TextButton title="Back to now" onPress={() => show(null)} />
+            </View>
+          ) : null}
+        </View>
 
-        {(loading ? [] : cards).map(({ check, day }) => {
-          const key = `${check}|${day}`;
-          const entry = sleep.entries[day];
+        {(loading ? [] : CHECKS).map((check) => {
+          const key = `${check}|${night}`;
+          const entry = sleep.entries[night];
           const filled = checkFilled(entry, check);
-          const close = () => setOpen(null);
           const save = (patch: Parameters<typeof sleep.save>[1]) => {
-            sleep.save(day, patch);
-            setOpen(null);
+            // Keep the card open: filling a check changes which one is due,
+            // and the card must not close under him while he is answering.
+            setOpen(key);
+            sleep.save(night, patch);
           };
-          const when =
-            check === "evening"
-              ? `Before the Night you wake ${formatNight(day)}`
-              : `The Night you woke ${formatNight(day)}`;
           return (
             <View key={key} style={[tile(26), { padding: 16, gap: 16 }]}>
               <Pressable
                 onPress={() => setOpen(open === key ? null : key)}
                 accessibilityRole="button"
                 accessibilityState={{ expanded: open === key }}
-                accessibilityLabel={`${TITLES[check]}. ${when}. ${summary(entry, check)}`}
+                accessibilityLabel={`${TITLES[check]}. ${when(check, night)}. ${summary(entry, check)}`}
                 style={{
                   flexDirection: "row",
                   alignItems: "center",
@@ -260,9 +290,10 @@ export default function SleepLog() {
                   >
                     {TITLES[check]}
                   </Text>
-                  <Text style={mutedText}>
-                    {open === key ? when : summary(entry, check)}
-                  </Text>
+                  <Text style={mutedText}>{when(check, night)}</Text>
+                  {open === key ? null : (
+                    <Text style={mutedText}>{summary(entry, check)}</Text>
+                  )}
                 </View>
                 <Icon
                   name={open === key ? "up" : "down"}
@@ -272,27 +303,23 @@ export default function SleepLog() {
               </Pressable>
               {open !== key ? null : check === "evening" ? (
                 <EveningForm
+                  key={key}
                   entry={entry}
                   onSave={save}
-                  onCancel={close}
                   lastSupplements={
-                    before(day, (earlier) => earlier.supplements) ?? []
+                    before(night, (earlier) => earlier.supplements) ?? []
                   }
                 />
               ) : check === "morning" ? (
                 <MorningForm
+                  key={key}
                   entry={entry}
                   onSave={save}
-                  onCancel={close}
-                  lastLightsOut={before(day, (earlier) => earlier.lightsOut)}
-                  wakeNow={
-                    day === today
-                      ? Math.floor(minutesIntoDay(now, timeZone))
-                      : null
-                  }
+                  lastLightsOut={before(night, (earlier) => earlier.lightsOut)}
+                  wakeNow={night === today ? Math.floor(minutes) : null}
                 />
               ) : (
-                <AfternoonForm entry={entry} onSave={save} onCancel={close} />
+                <AfternoonForm key={key} entry={entry} onSave={save} />
               )}
             </View>
           );
@@ -307,59 +334,50 @@ export default function SleepLog() {
             const entry = sleep.entries[day];
             const logged = nightLogged(entry);
             const timed = entry?.lightsOut != null && entry.wake != null;
+            const row = sleepRow(day, entry);
             const marks = [
-              entry?.paralysisOrDreams ? "Paralysis or dreams" : "",
+              timed
+                ? `${formatClock(entry.lightsOut!)} to ${formatClock(entry.wake!)}`
+                : logged
+                  ? "No times yet"
+                  : "Nothing logged",
               entry?.sleptThrough === false ? "Woke in the night" : "",
+              row.duringNight === "None" ? "" : row.duringNight,
               entry?.wakeState === "groggy" ? "Groggy" : "",
-              entry?.mood ? sleepRow(day, entry).mood : "",
-              entry?.energyDip != null ? `Dip ${entry.energyDip}` : "",
+              row.mood,
+              row.energy && `Energy ${row.energy.toLowerCase()}`,
             ].filter(Boolean);
             return (
               <Pressable
                 key={day}
                 onPress={() => {
-                  setFixing(day);
-                  setOpen(null);
+                  show(day);
+                  scroll.current?.scrollTo({ y: 0, animated: true });
                 }}
                 accessibilityRole="button"
-                accessibilityLabel={`Fix the Night you woke ${formatNight(day)}`}
+                accessibilityLabel={`Open the Night of ${formatNightSpan(day)}`}
                 style={({ pressed }) => ({
                   flexDirection: "row",
                   alignItems: "center",
                   gap: 10,
-                  minHeight: 48,
+                  minHeight: 52,
+                  paddingVertical: 6,
                   opacity: pressed ? 0.6 : 1,
                 })}
               >
-                <Text
-                  style={{
-                    width: 82,
-                    fontFamily: font.medium,
-                    fontSize: 15,
-                    color: logged ? color.text : color.muted,
-                  }}
-                >
-                  {formatNight(day)}
-                </Text>
                 <View style={{ flex: 1 }}>
                   <Text
                     style={{
-                      fontFamily: font.regular,
+                      fontFamily: font.medium,
                       fontSize: 15,
                       color: logged ? color.text : color.muted,
                     }}
                   >
-                    {timed
-                      ? `${formatClock(entry.lightsOut!)} to ${formatClock(entry.wake!)}`
-                      : logged
-                        ? "No times yet"
-                        : "Nothing logged"}
+                    {formatNightSpan(day)}
                   </Text>
-                  {marks.length > 0 ? (
-                    <Text style={{ ...mutedText, fontSize: 13 }}>
-                      {marks.join(" · ")}
-                    </Text>
-                  ) : null}
+                  <Text style={{ ...mutedText, fontSize: 13 }}>
+                    {marks.join(" · ")}
+                  </Text>
                 </View>
                 {timed ? (
                   <Text
@@ -369,7 +387,7 @@ export default function SleepLog() {
                       color: accent(),
                     }}
                   >
-                    {sleepRow(day, entry).hours} hrs
+                    {row.hours} hrs
                   </Text>
                 ) : null}
               </Pressable>

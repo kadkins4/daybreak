@@ -46,15 +46,16 @@ const CSS = `
 `;
 
 const COLUMNS = [
-  ["night", "Woke"],
+  ["night", "Night"],
   ["lightsOut", "Lights out"],
   ["wake", "Woke up"],
   ["hours", "Hours"],
-  ["paralysisOrDreams", "Paralysis or intense dreams"],
+  ["duringNight", "Sleep paralysis or intense dream"],
+  ["dreams", "Dreams"],
   ["nightWakings", "Night wakings"],
   ["wakeState", "Wake-up state"],
   ["mood", "Mood on waking"],
-  ["energyDip", "Energy dip (1 to 5)"],
+  ["energy", "Afternoon energy"],
   ["nap", "Nap"],
   ["caffeine", "Last caffeine"],
   ["windDown", "Wind-down"],
@@ -68,7 +69,7 @@ export function SleepPrint({ range, lines, notes, rows }: SleepPrintProps) {
       <style>{CSS}</style>
       <h1>Sleep log</h1>
       <p className="muted">
-        {range}. Each row is one night, dated by the morning it ended. Blank
+        {range}. Each row is one night, from the evening into the morning. Blank
         cells were not recorded.
       </p>
       <h2>Summary</h2>

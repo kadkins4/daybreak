@@ -1,4 +1,5 @@
 import {
+  addDays,
   deviceTimeZone,
   formatNight,
   SLEEP_RANGES,
@@ -201,11 +202,12 @@ function Loaded() {
             ["Lights out", row.lightsOut],
             ["Woke up", row.wake],
             ["Hours", row.hours],
-            ["Paralysis or intense dreams", row.paralysisOrDreams],
+            ["Sleep paralysis or intense dream", row.duringNight],
+            ["Dreams", row.dreams],
             ["Night wakings", row.nightWakings],
             ["Wake-up state", row.wakeState],
             ["Mood on waking", row.mood],
-            ["Energy dip", row.energyDip],
+            ["Afternoon energy", row.energy],
             ["Nap", row.nap],
             ["Last caffeine", row.caffeine],
             ["Wind-down", row.windDown],
@@ -214,7 +216,7 @@ function Loaded() {
           ];
           return (
             <View key={day} style={[tile(26), { padding: 16, gap: 6 }]}>
-              <Text style={label}>Woke {row.night}</Text>
+              <Text style={label}>{row.night}</Text>
               {parts
                 .filter(([, value]) => value !== "")
                 .map(([name, value]) => (
@@ -228,7 +230,7 @@ function Loaded() {
         })}
       </ScrollView>
       <SleepPrint
-        range={`${formatNight(days[days.length - 1])} to ${formatNight(days[0])}`}
+        range={`${formatNight(addDays(days[days.length - 1], -1))} to ${formatNight(days[0])}`}
         lines={lines}
         notes={notes}
         rows={[...days]

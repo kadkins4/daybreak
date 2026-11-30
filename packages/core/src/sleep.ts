@@ -5,7 +5,19 @@ export type SleepPosition = "side" | "back";
 export type WakeState = "awake" | "groggy";
 export type WakeCount = "once" | "few" | "many";
 export type WakeReason =
-  "bathroom" | "noise" | "dream" | "discomfort" | "none" | "other";
+  | "bathroom"
+  | "noise"
+  | "dream"
+  | "discomfort"
+  | "paralysis"
+  | "none"
+  | "other";
+export type Energy = "low" | "usual" | "high";
+export const ENERGY_LEVELS: readonly [Energy, string][] = [
+  ["low", "Low"],
+  ["usual", "Usual"],
+  ["high", "High"],
+];
 export type WakeMood = "refreshed" | "fine" | "frustrated" | "anxious";
 
 /** The choices in the order they are shown, with their names. */
@@ -19,6 +31,7 @@ export const WAKE_REASONS: readonly [WakeReason, string][] = [
   ["noise", "Noise"],
   ["dream", "Dream or nightmare"],
   ["discomfort", "Discomfort"],
+  ["paralysis", "Sleep paralysis"],
   ["none", "No clear reason"],
   ["other", "Other"],
 ];
@@ -54,8 +67,14 @@ export interface SleepEntry {
   // Morning Check
   lightsOut: number | null;
   wake: number | null;
+  /** The first form of the question. No longer asked. */
   paralysisOrDreams: boolean | null;
   paralysisNote: string | null;
+  // "During the night": null until the Morning Check is touched.
+  sleepParalysis: boolean | null;
+  intenseDream: boolean | null;
+  /** Any dreams he remembers, in his words. */
+  dreams: string | null;
   wakeState: WakeState | null;
   sleptThrough: boolean | null;
   // The next three only mean something when he did not sleep through.
@@ -64,7 +83,9 @@ export interface SleepEntry {
   backToSleep: boolean | null;
   mood: WakeMood | null;
   // Afternoon Check
+  /** The first form of the question, 1 to 5. No longer asked. */
   energyDip: number | null;
+  energy: Energy | null;
   napped: boolean | null;
   napMinutes: number | null;
   note: string | null;
@@ -85,6 +106,9 @@ export function emptySleepEntry(day: DayKey): SleepEntry {
     wake: null,
     paralysisOrDreams: null,
     paralysisNote: null,
+    sleepParalysis: null,
+    intenseDream: null,
+    dreams: null,
     wakeState: null,
     sleptThrough: null,
     wakeCount: null,
@@ -92,6 +116,7 @@ export function emptySleepEntry(day: DayKey): SleepEntry {
     backToSleep: null,
     mood: null,
     energyDip: null,
+    energy: null,
     napped: null,
     napMinutes: null,
     note: null,
@@ -149,7 +174,7 @@ export function checkFilled(
   if (check === "morning") {
     return entry.lightsOut !== null && entry.wake !== null;
   }
-  return entry.energyDip !== null;
+  return entry.energy !== null || entry.napped !== null;
 }
 
 /** True when any check of a Night has been filled. */
@@ -244,6 +269,14 @@ export function formatNight(day: DayKey, locale = "en-US"): string {
   return `${weekday} ${month}/${date}`;
 }
 
+/**
+ * A Night as the evening it starts into the morning it ends, e.g.
+ * "Sat 11/28 into Sun 11/29". The Night's day is the morning.
+ */
+export function formatNightSpan(day: DayKey, locale = "en-US"): string {
+  return `${formatNight(addDays(day, -1), locale)} into ${formatNight(day, locale)}`;
+}
+
 /** "22:30" from a time field as minutes since midnight, or null. */
 export function parseTimeField(value: string): number | null {
   const match = /^(\d{1,2}):(\d{2})/.exec(value.trim());
@@ -279,11 +312,14 @@ export interface SleepNumbers {
   longestMinutesSlept: number | null;
   averageLightsOut: number | null;
   averageWake: number | null;
-  paralysisOrDreams: Tally;
+  /** Of the Nights with a Morning Check. */
+  sleepParalysis: Tally;
+  intenseDream: Tally;
   groggy: Tally;
   windDown: Tally;
   napped: Tally;
-  averageEnergyDip: number | null;
+  /** How many Nights each afternoon energy level was picked. */
+  energy: Record<Energy, number>;
   sleptThrough: Tally;
   /** Of the Nights he woke in: how many he got back to sleep easily. */
   backToSleep: Tally;
@@ -318,9 +354,13 @@ export function sleepNumbers(entries: readonly SleepEntry[]): SleepNumbers {
     )
   );
   const wake = mean(timed.map((entry) => entry.wake!));
-  const dips = logged
-    .map((entry) => entry.energyDip)
-    .filter((value): value is number => value !== null);
+  const mornings = logged.filter((entry) => checkFilled(entry, "morning"));
+  const energy = Object.fromEntries(
+    ENERGY_LEVELS.map(([level]) => [
+      level,
+      logged.filter((entry) => entry.energy === level).length,
+    ])
+  ) as Record<Energy, number>;
   const woke = logged.filter((entry) => entry.sleptThrough === false);
   const wakeReasons = Object.fromEntries(
     WAKE_REASONS.map(([reason]) => [
@@ -335,7 +375,6 @@ export function sleepNumbers(entries: readonly SleepEntry[]): SleepNumbers {
     ])
   ) as Record<WakeMood, number>;
   const averageSlept = mean(slept);
-  const averageDip = mean(dips);
   return {
     nights: logged.length,
     nightsWithTimes: timed.length,
@@ -345,7 +384,11 @@ export function sleepNumbers(entries: readonly SleepEntry[]): SleepNumbers {
     longestMinutesSlept: slept.length ? Math.max(...slept) : null,
     averageLightsOut: lightsOut === null ? null : Math.round(lightsOut) % 1440,
     averageWake: wake === null ? null : Math.round(wake),
-    paralysisOrDreams: tally(logged.map((entry) => entry.paralysisOrDreams)),
+    // A pill left unticked on a filled Morning Check counts as a no.
+    sleepParalysis: tally(
+      mornings.map((entry) => entry.sleepParalysis === true)
+    ),
+    intenseDream: tally(mornings.map((entry) => entry.intenseDream === true)),
     groggy: tally(
       logged.map((entry) =>
         entry.wakeState === null ? null : entry.wakeState === "groggy"
@@ -353,8 +396,7 @@ export function sleepNumbers(entries: readonly SleepEntry[]): SleepNumbers {
     ),
     windDown: tally(logged.map((entry) => entry.windDown)),
     napped: tally(logged.map((entry) => entry.napped)),
-    averageEnergyDip:
-      averageDip === null ? null : Math.round(averageDip * 10) / 10,
+    energy,
     sleptThrough: tally(logged.map((entry) => entry.sleptThrough)),
     backToSleep: tally(woke.map((entry) => entry.backToSleep)),
     wakeReasons,
@@ -396,9 +438,11 @@ export interface SleepRow {
   lightsOut: string;
   wake: string;
   hours: string;
-  paralysisOrDreams: string;
+  /** "Sleep paralysis, Intense dream", or "None" on a filled Morning Check. */
+  duringNight: string;
+  dreams: string;
   wakeState: string;
-  energyDip: string;
+  energy: string;
   nap: string;
   caffeine: string;
   windDown: string;
@@ -411,23 +455,25 @@ export interface SleepRow {
 export function sleepRow(day: DayKey, entry: SleepEntry | undefined): SleepRow {
   const e = entry ?? emptySleepEntry(day);
   const timed = e.lightsOut !== null && e.wake !== null;
-  const paralysis = yesNo(e.paralysisOrDreams);
+  const duringNight = [
+    e.sleepParalysis ? "Sleep paralysis" : "",
+    e.intenseDream ? "Intense dream" : "",
+  ].filter(Boolean);
   return {
-    night: formatNight(day),
+    night: formatNightSpan(day),
     lightsOut: e.lightsOut === null ? "" : formatClock(e.lightsOut, true),
     wake: e.wake === null ? "" : formatClock(e.wake, true),
     hours: timed ? (minutesSlept(e.lightsOut!, e.wake!) / 60).toFixed(1) : "",
-    paralysisOrDreams:
-      e.paralysisOrDreams && e.paralysisNote
-        ? `Yes: ${e.paralysisNote}`
-        : paralysis,
+    duringNight:
+      duringNight.join(", ") || (checkFilled(e, "morning") ? "None" : ""),
+    dreams: e.dreams ?? "",
     wakeState:
       e.wakeState === null
         ? ""
         : e.wakeState === "awake"
           ? "Wide awake"
           : "Groggy",
-    energyDip: e.energyDip === null ? "" : String(e.energyDip),
+    energy: nameOf(ENERGY_LEVELS, e.energy),
     nap: e.napped && e.napMinutes ? `${e.napMinutes} min` : yesNo(e.napped),
     caffeine: e.noCaffeine
       ? "None"
@@ -489,7 +535,8 @@ export function sleepNumberLines(numbers: SleepNumbers): [string, string][] {
         ? ""
         : formatClock(numbers.averageWake, true),
     ],
-    ["Paralysis or intense dreams", of(numbers.paralysisOrDreams)],
+    ["Sleep paralysis", of(numbers.sleepParalysis)],
+    ["Intense dream", of(numbers.intenseDream)],
     ["Woke groggy", of(numbers.groggy)],
     ["Slept straight through", of(numbers.sleptThrough)],
     [
@@ -503,12 +550,7 @@ export function sleepNumberLines(numbers: SleepNumbers): [string, string][] {
         : `${numbers.backToSleep.yes} of ${numbers.backToSleep.answered} nights woken`,
     ],
     ["Mood on waking", counted(WAKE_MOODS, numbers.moods)],
-    [
-      "Average afternoon energy dip (1 to 5)",
-      numbers.averageEnergyDip === null
-        ? ""
-        : numbers.averageEnergyDip.toFixed(1),
-    ],
+    ["Afternoon energy", counted(ENERGY_LEVELS, numbers.energy)],
     ["Napped", of(numbers.napped)],
     ["Screen-free wind-down", of(numbers.windDown)],
   ];
@@ -535,11 +577,12 @@ export function sleepReportText(
       ["Lights out", row.lightsOut],
       ["Wake", row.wake],
       ["Hours", row.hours],
-      ["Paralysis or intense dreams", row.paralysisOrDreams],
+      ["Sleep paralysis or intense dream", row.duringNight],
+      ["Dreams", row.dreams],
       ["Wake-up state", row.wakeState],
       ["Night wakings", row.nightWakings],
       ["Mood on waking", row.mood],
-      ["Energy dip", row.energyDip],
+      ["Afternoon energy", row.energy],
       ["Nap", row.nap],
       ["Last caffeine", row.caffeine],
       ["Wind-down", row.windDown],
@@ -548,7 +591,7 @@ export function sleepReportText(
     ];
     out.push(
       "",
-      `${row.night} (date woke up)`,
+      row.night,
       ...parts
         .filter(([, value]) => value !== "")
         .map(([name, value]) => `  ${name}: ${value}`)

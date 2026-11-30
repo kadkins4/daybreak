@@ -1,6 +1,6 @@
 # Sleep Log Tickets
 
-Six tickets that build `docs/sleep-spec.md`. All six are built. Tickets 3 to 5 were checked on a laptop at phone width, signed out, with made-up entries held on the screen. They still need Kenny's run through signed in on his phone: an entry reaching the backend and a second screen, the time pickers by touch, and Print and Share from the home screen app.
+Seven tickets that build `docs/sleep-spec.md`. All seven are built. Tickets 3 to 5 were checked on a laptop at phone width, signed out, with made-up entries held on the screen. They still need Kenny's run through signed in on his phone: an entry reaching the backend and a second screen, the time pickers by touch, and Print and Share from the home screen app.
 
 ### 1. Night and sleep maths (done)
 
@@ -37,3 +37,9 @@ The numbers, the Appointment Notes box, the table, Print and Share.
 After Kenny's first night with it. Starting sleep position is removed. The Morning Check asks whether he slept straight through, and if not how often he woke, why, and whether he got back to sleep easily, then his mood on waking. The list and the Doctor View can show 7, 14, 30 or all Nights. The time fields keep their height when empty.
 
 - **Done when:** a Night marked "woke for no clear reason" is counted on the Doctor View, and "All" still shows the first Night after day 14.
+
+### 7. Saving on tap, one Night at a time (done)
+
+After Kenny's second look. No Save button: each answer saves itself, and the two times save as a pair. The Sleep Log shows one Night at a time under a header that names the evening and the morning, with arrows to move between Nights. "Paralysis or intense dreams" becomes sleep paralysis and intense dream marks plus a dreams text, and sleep paralysis is also a reason for waking. The energy dip becomes low, usual or high. The note moves to the Morning Check. The time in a time field sits in the middle.
+
+- **Done when:** a tap on any answer survives a reload with no Save, and an earlier Night's Evening Check can be filled from the header arrows.

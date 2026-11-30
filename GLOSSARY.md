@@ -54,17 +54,17 @@ The record of Kenny's sleep, one entry per Night, kept to show a doctor. It reco
 _Avoid_: sleep tracker, sleep diary
 
 **Night**:
-One entry in the Sleep Log, named by the date he wakes up. Sunday's Night holds Saturday evening's check, the sleep that ended Sunday morning, and Sunday's Afternoon Check.
+One entry in the Sleep Log, stored by the date he wakes up and shown as the evening into the morning ("Sat 11/28 into Sun 11/29"). It holds that evening's check, the sleep, and the next day's Morning and Afternoon Checks.
 _Avoid_: sleep session, day (for a sleep entry)
 
 **Evening Check**:
-The part of a Night filled before bed: last caffeine, wind-down, supplements and starting position.
+The part of a Night filled before bed: last caffeine, wind-down and supplements.
 
 **Morning Check**:
-The part of a Night filled on waking: lights-out and wake times, paralysis or intense dreams, and wake-up state.
+The part of a Night filled on waking: lights-out and wake times, night wakings, sleep paralysis or an intense dream, wake-up state, mood and a note.
 
 **Afternoon Check**:
-The part of a Night filled later that day: the energy dip, any nap, and a note.
+The part of a Night filled later that day: afternoon energy and any nap.
 
 **Doctor View**:
 The screen that shows the last 14 Nights as numbers and a table, with the Appointment Notes above, for printing or sharing.

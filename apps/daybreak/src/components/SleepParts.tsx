@@ -1,4 +1,5 @@
 import {
+  ENERGY_LEVELS,
   SLEEP_RANGES,
   WAKE_COUNTS,
   WAKE_MOODS,
@@ -14,7 +15,13 @@ import {
   type Supplement,
   type WakeReason,
 } from "@daybreak/core";
-import { createElement, useState, type ReactNode } from "react";
+import {
+  createElement,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { Platform, Pressable, Text, TextInput, View } from "react-native";
 
 import { useSky } from "@/lib/sky";
@@ -254,6 +261,16 @@ const YES_NO = [
   { value: false, title: "No" },
 ] as const;
 
+// An iPhone centers the time inside the field and pads it. Keep it left and
+// tight, like every other field.
+if (Platform.OS === "web" && typeof document !== "undefined") {
+  const style = document.createElement("style");
+  style.textContent =
+    'input[type="time"]::-webkit-date-and-time-value{text-align:left;margin:0}' +
+    'input[type="time"]::-webkit-datetime-edit{padding:0}';
+  document.head.appendChild(style);
+}
+
 /**
  * A clock time. On the web this is the browser's own time field, which on a
  * phone opens the wheel picker. Elsewhere it is typed as 24 hour "22:30".
@@ -281,7 +298,12 @@ function TimeField({
             onChange(parseTimeField(event.target.value)),
           style: {
             ...input,
-            display: "block",
+            // Flex centering and a line as tall as the field both put the
+            // time in the middle. An iPhone otherwise draws it at the top.
+            display: "flex",
+            alignItems: "center",
+            lineHeight: "46px",
+            padding: "0 14px",
             borderStyle: "solid",
             boxSizing: "border-box",
             width: "100%",
@@ -314,53 +336,111 @@ function TimeField({
   );
 }
 
-function SaveRow({
+/** A text field that saves when he leaves it, or when it goes away. */
+function SavedText({
+  label,
+  value,
   onSave,
-  onCancel,
-  disabled,
-  hint,
+  placeholder,
+  maxLength,
+  numeric,
+  multiline,
+  width,
 }: {
-  onSave: () => void;
-  onCancel: () => void;
-  disabled: boolean;
-  hint: string;
+  label: string;
+  value: string;
+  onSave: (text: string) => void;
+  placeholder?: string;
+  maxLength?: number;
+  numeric?: boolean;
+  multiline?: boolean;
+  width?: number;
 }) {
+  const [text, setText] = useState(value);
+  const latest = useRef({ text, value, onSave });
+  latest.current = { text, value, onSave };
+  const focused = useRef(false);
+
+  // A value saved on another screen shows here, unless he is typing.
+  useEffect(() => {
+    if (!focused.current) setText(value);
+  }, [value]);
+
+  const save = () => {
+    const now = latest.current;
+    if (now.text.trim() !== now.value) now.onSave(now.text.trim());
+  };
+  // Closing the card or leaving the screen never loses what was typed.
+  useEffect(() => save, []);
+
   return (
-    <View style={{ gap: 8 }}>
-      <View style={{ flexDirection: "row", gap: 10 }}>
-        <TextButton title="Save" onPress={onSave} filled disabled={disabled} />
-        <TextButton title="Cancel" onPress={onCancel} />
-      </View>
-      {disabled ? <Text style={mutedText}>{hint}</Text> : null}
-    </View>
+    <TextInput
+      aria-label={label}
+      value={text}
+      onChangeText={(next) => setText(numeric ? next.replace(/\D/g, "") : next)}
+      onFocus={() => (focused.current = true)}
+      onBlur={() => {
+        focused.current = false;
+        save();
+      }}
+      placeholder={placeholder}
+      placeholderTextColor={PLACEHOLDER}
+      maxLength={maxLength}
+      inputMode={numeric ? "numeric" : undefined}
+      multiline={multiline}
+      style={[
+        input,
+        width ? { width } : null,
+        multiline
+          ? { height: 88, paddingVertical: 12, textAlignVertical: "top" }
+          : null,
+      ]}
+    />
   );
 }
 
 interface FormProps {
   entry: SleepEntry | undefined;
+  /** Saves at once. There is no Save button: each answer saves itself. */
   onSave: (patch: SleepPatch) => void;
-  onCancel: () => void;
 }
 
-const text = (value: string) => value.trim() || null;
+const tidy = (list: Supplement[]) =>
+  list
+    .map((item) => ({
+      name: item.name.trim(),
+      dose: item.dose.trim(),
+      minutes: item.minutes,
+    }))
+    .filter((item) => item.name);
 
 /** Before bed: caffeine, wind-down and supplements. */
 export function EveningForm({
   entry,
   onSave,
-  onCancel,
   lastSupplements,
 }: FormProps & { lastSupplements: Supplement[] }) {
-  const [noCaffeine, setNoCaffeine] = useState(entry?.noCaffeine ?? null);
-  const [lastCaffeine, setLastCaffeine] = useState(entry?.lastCaffeine ?? null);
-  const [windDown, setWindDown] = useState(entry?.windDown ?? null);
+  const copied = entry?.supplements == null;
   const [supplements, setSupplements] = useState<Supplement[]>(
     entry?.supplements ?? lastSupplements
   );
 
+  // The list starts as a copy of the last Night's. The first answer of the
+  // check keeps that copy, so an unchanged routine needs no typing.
+  const save = (patch: SleepPatch) =>
+    onSave(
+      copied && !("supplements" in patch) && lastSupplements.length > 0
+        ? { ...patch, supplements: tidy(supplements) }
+        : patch
+    );
+
+  const keep = (list: Supplement[]) => {
+    setSupplements(list);
+    onSave({ supplements: tidy(list) });
+  };
   const change = (index: number, patch: Partial<Supplement>) =>
-    setSupplements((list) =>
-      list.map((item, at) => (at === index ? { ...item, ...patch } : item))
+    supplements.map((item, at) =>
+      at === index ? { ...item, ...patch } : item
     );
 
   return (
@@ -369,21 +449,25 @@ export function EveningForm({
         <View style={{ flexDirection: "row", gap: 8 }}>
           <TimeField
             label="Last caffeine or stimulant"
-            value={noCaffeine ? null : lastCaffeine}
-            onChange={(minutes) => {
-              setLastCaffeine(minutes);
-              if (minutes !== null) setNoCaffeine(null);
-            }}
+            value={entry?.noCaffeine ? null : (entry?.lastCaffeine ?? null)}
+            onChange={(minutes) =>
+              save({
+                lastCaffeine: minutes,
+                ...(minutes !== null ? { noCaffeine: null } : {}),
+              })
+            }
           />
           <View style={{ flex: 1 }}>
             <Choice
               label="No caffeine today"
               options={[{ value: true, title: "None today" }]}
-              value={noCaffeine}
-              onChange={(value) => {
-                setNoCaffeine(value);
-                if (value) setLastCaffeine(null);
-              }}
+              value={entry?.noCaffeine ?? null}
+              onChange={(value) =>
+                save({
+                  noCaffeine: value,
+                  ...(value ? { lastCaffeine: null } : {}),
+                })
+              }
             />
           </View>
         </View>
@@ -393,8 +477,8 @@ export function EveningForm({
         <Choice
           label="Screen-free wind-down"
           options={YES_NO}
-          value={windDown}
-          onChange={setWindDown}
+          value={entry?.windDown ?? null}
+          onChange={(windDown) => save({ windDown })}
         />
       </Field>
 
@@ -406,16 +490,17 @@ export function EveningForm({
                 <TextInput
                   aria-label={`Supplement ${index + 1} name`}
                   value={item.name}
-                  onChangeText={(name) => change(index, { name })}
+                  onChangeText={(name) =>
+                    setSupplements(change(index, { name }))
+                  }
+                  onBlur={() => keep(supplements)}
                   placeholder="L-theanine"
                   placeholderTextColor={PLACEHOLDER}
                   style={[input, { flex: 1, minWidth: 0 }]}
                 />
                 <Pressable
                   onPress={() =>
-                    setSupplements((list) =>
-                      list.filter((_, at) => at !== index)
-                    )
+                    keep(supplements.filter((_, at) => at !== index))
                   }
                   accessibilityRole="button"
                   accessibilityLabel={`Remove supplement ${index + 1}`}
@@ -435,7 +520,10 @@ export function EveningForm({
                 <TextInput
                   aria-label={`Supplement ${index + 1} dose`}
                   value={item.dose}
-                  onChangeText={(dose) => change(index, { dose })}
+                  onChangeText={(dose) =>
+                    setSupplements(change(index, { dose }))
+                  }
+                  onBlur={() => keep(supplements)}
                   placeholder="200 mg"
                   placeholderTextColor={PLACEHOLDER}
                   style={[input, { flex: 1, minWidth: 0 }]}
@@ -443,7 +531,7 @@ export function EveningForm({
                 <TimeField
                   label={`Supplement ${index + 1} time`}
                   value={item.minutes}
-                  onChange={(minutes) => change(index, { minutes })}
+                  onChange={(minutes) => keep(change(index, { minutes }))}
                 />
               </View>
             </View>
@@ -461,35 +549,14 @@ export function EveningForm({
           </View>
         </View>
       </Field>
-
-      <SaveRow
-        disabled={windDown === null}
-        hint="Answer the wind-down question to save."
-        onCancel={onCancel}
-        onSave={() =>
-          onSave({
-            noCaffeine,
-            lastCaffeine: noCaffeine ? null : lastCaffeine,
-            windDown,
-            supplements: supplements
-              .map((item) => ({
-                name: item.name.trim(),
-                dose: item.dose.trim(),
-                minutes: item.minutes,
-              }))
-              .filter((item) => item.name),
-          })
-        }
-      />
     </View>
   );
 }
 
-/** On waking: the two times, night wakings, paralysis or dreams, and mood. */
+/** On waking: the two times, night wakings, the night's marks, and mood. */
 export function MorningForm({
   entry,
   onSave,
-  onCancel,
   lastLightsOut,
   wakeNow,
 }: FormProps & {
@@ -500,24 +567,26 @@ export function MorningForm({
 }) {
   const [lightsOut, setLightsOut] = useState(entry?.lightsOut ?? lastLightsOut);
   const [wake, setWake] = useState(entry?.wake ?? wakeNow);
-  const [paralysis, setParalysis] = useState(entry?.paralysisOrDreams ?? null);
-  const [paralysisNote, setParalysisNote] = useState(
-    entry?.paralysisNote ?? ""
-  );
-  const [wakeState, setWakeState] = useState(entry?.wakeState ?? null);
-  const [sleptThrough, setSleptThrough] = useState(entry?.sleptThrough ?? null);
-  const [wakeCount, setWakeCount] = useState(entry?.wakeCount ?? null);
-  const [wakeReasons, setWakeReasons] = useState<WakeReason[]>(
-    entry?.wakeReasons ?? []
-  );
-  const [backToSleep, setBackToSleep] = useState(entry?.backToSleep ?? null);
-  const [mood, setMood] = useState(entry?.mood ?? null);
-  const woke = sleptThrough === false;
   const timed = lightsOut !== null && wake !== null;
-  const copied =
-    entry?.lightsOut == null && lastLightsOut !== null
-      ? "starts at the last Night's time"
-      : undefined;
+  // The times shown are a starting guess until he changes or confirms them.
+  const unsaved =
+    timed && (entry?.lightsOut !== lightsOut || entry?.wake !== wake);
+
+  // The two times depend on each other, so they are saved as a pair.
+  const setTimes = (nextLightsOut: number | null, nextWake: number | null) => {
+    setLightsOut(nextLightsOut);
+    setWake(nextWake);
+    if (nextLightsOut !== null && nextWake !== null) {
+      onSave({ lightsOut: nextLightsOut, wake: nextWake });
+    }
+  };
+
+  const woke = entry?.sleptThrough === false;
+  const reasons = entry?.wakeReasons ?? [];
+  const marks = [
+    ...(entry?.sleepParalysis ? (["paralysis"] as const) : []),
+    ...(entry?.intenseDream ? (["dream"] as const) : []),
+  ];
 
   return (
     <View style={{ gap: 16 }}>
@@ -527,35 +596,63 @@ export function MorningForm({
             <TimeField
               label="Lights out"
               value={lightsOut}
-              onChange={setLightsOut}
+              onChange={(minutes) => setTimes(minutes, wake)}
             />
           </Field>
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Field name="Woke up">
-            <TimeField label="Woke up" value={wake} onChange={setWake} />
+            <TimeField
+              label="Woke up"
+              value={wake}
+              onChange={(minutes) => setTimes(lightsOut, minutes)}
+            />
           </Field>
         </View>
       </View>
-      <Text
-        accessibilityLiveRegion="polite"
-        style={{ fontFamily: font.semibold, fontSize: 16, color: color.text }}
-      >
-        {timed
-          ? `${formatClock(lightsOut, true)} to ${formatClock(wake, true)}, ` +
-            formatHours(minutesSlept(lightsOut, wake))
-          : "Set both times to see the hours slept."}
-        {timed && copied ? (
-          <Text style={mutedText}>{`\nLights out ${copied}.`}</Text>
+      <View style={{ gap: 8 }}>
+        <Text
+          accessibilityLiveRegion="polite"
+          style={{
+            fontFamily: font.semibold,
+            fontSize: 16,
+            color: color.text,
+          }}
+        >
+          {timed
+            ? `${formatClock(lightsOut, true)} to ` +
+              `${formatClock(wake, true)}, ` +
+              formatHours(minutesSlept(lightsOut, wake))
+            : "The hours show once both times are set."}
+        </Text>
+        {unsaved ? (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+            <TextButton
+              title="These are right"
+              onPress={() => setTimes(lightsOut, wake)}
+              filled
+            />
+            <Text style={{ ...mutedText, flex: 1 }}>
+              Not saved yet. Change a time, or confirm.
+            </Text>
+          </View>
         ) : null}
-      </Text>
+      </View>
 
       <Field name="Slept straight through">
         <Choice
           label="Slept straight through"
           options={YES_NO}
-          value={sleptThrough}
-          onChange={setSleptThrough}
+          value={entry?.sleptThrough ?? null}
+          onChange={(sleptThrough) =>
+            onSave({
+              sleptThrough,
+              // The follow-ups only mean something when he woke.
+              ...(sleptThrough === false
+                ? {}
+                : { wakeCount: null, wakeReasons: null, backToSleep: null }),
+            })
+          }
         />
       </Field>
       {woke ? (
@@ -564,48 +661,73 @@ export function MorningForm({
             <Choice
               label="How often you woke"
               options={named(WAKE_COUNTS)}
-              value={wakeCount}
-              onChange={setWakeCount}
+              value={entry?.wakeCount ?? null}
+              onChange={(wakeCount) => onSave({ wakeCount })}
               pill
             />
           </Field>
           <Field name="What woke you" hint="pick any">
-            <MultiChoice
+            <MultiChoice<WakeReason>
               label="What woke you"
               options={named(WAKE_REASONS)}
-              value={wakeReasons}
-              onChange={setWakeReasons}
+              value={reasons}
+              onChange={(wakeReasons) =>
+                onSave({
+                  wakeReasons,
+                  // Paralysis that woke him is also paralysis that night.
+                  ...(wakeReasons.includes("paralysis")
+                    ? { sleepParalysis: true }
+                    : {}),
+                })
+              }
             />
           </Field>
           <Field name="Back to sleep easily">
             <Choice
               label="Back to sleep easily"
               options={YES_NO}
-              value={backToSleep}
-              onChange={setBackToSleep}
+              value={entry?.backToSleep ?? null}
+              onChange={(backToSleep) => onSave({ backToSleep })}
             />
           </Field>
         </>
       ) : null}
 
-      <Field name="Paralysis or intense dreams" hint="at sleep onset">
-        <Choice
-          label="Paralysis or intense dreams"
-          options={YES_NO}
-          value={paralysis}
-          onChange={setParalysis}
+      <Field name="During the night" hint="pick any">
+        <MultiChoice
+          label="During the night"
+          options={[
+            { value: "paralysis", title: "Sleep paralysis" },
+            { value: "dream", title: "Intense dream" },
+          ]}
+          value={marks}
+          onChange={(next) => {
+            const sleepParalysis = next.includes("paralysis");
+            onSave({
+              sleepParalysis,
+              intenseDream: next.includes("dream"),
+              // Unticking it here unticks it as a reason for waking too.
+              ...(!sleepParalysis && reasons.includes("paralysis")
+                ? {
+                    wakeReasons: reasons.filter(
+                      (reason) => reason !== "paralysis"
+                    ),
+                  }
+                : {}),
+            });
+          }}
         />
-        {paralysis ? (
-          <TextInput
-            aria-label="Paralysis or dreams note"
-            value={paralysisNote}
-            onChangeText={setParalysisNote}
-            placeholder="Three words"
-            placeholderTextColor={PLACEHOLDER}
-            maxLength={60}
-            style={[input, { marginTop: 2 }]}
-          />
-        ) : null}
+      </Field>
+
+      <Field name="Dreams you remember" hint="optional">
+        <SavedText
+          label="Dreams you remember"
+          value={entry?.dreams ?? ""}
+          onSave={(dreams) => onSave({ dreams: dreams || null })}
+          placeholder="Anything you remember"
+          maxLength={500}
+          multiline
+        />
       </Field>
 
       <Field name="Wake-up state">
@@ -615,8 +737,8 @@ export function MorningForm({
             { value: "awake", title: "Wide awake" },
             { value: "groggy", title: "Groggy" },
           ]}
-          value={wakeState}
-          onChange={setWakeState}
+          value={entry?.wakeState ?? null}
+          onChange={(wakeState) => onSave({ wakeState })}
         />
       </Field>
 
@@ -624,55 +746,40 @@ export function MorningForm({
         <Choice
           label="Mood on waking"
           options={named(WAKE_MOODS)}
-          value={mood}
-          onChange={setMood}
+          value={entry?.mood ?? null}
+          onChange={(mood) => onSave({ mood })}
           pill
         />
       </Field>
 
-      <SaveRow
-        disabled={!timed}
-        hint="Set both times to save."
-        onCancel={onCancel}
-        onSave={() =>
-          onSave({
-            lightsOut,
-            wake,
-            paralysisOrDreams: paralysis,
-            paralysisNote: paralysis ? text(paralysisNote) : null,
-            wakeState,
-            sleptThrough,
-            wakeCount: woke ? wakeCount : null,
-            wakeReasons: woke ? wakeReasons : null,
-            backToSleep: woke ? backToSleep : null,
-            mood,
-          })
-        }
-      />
+      <Field name="Note" hint="optional">
+        <SavedText
+          label="Note"
+          value={entry?.note ?? ""}
+          onSave={(note) => onSave({ note: note || null })}
+          placeholder="Anything else about this Night"
+          maxLength={200}
+        />
+      </Field>
     </View>
   );
 }
 
-/** Later that day: the energy dip, a nap, and a note. */
-export function AfternoonForm({ entry, onSave, onCancel }: FormProps) {
-  const [energyDip, setEnergyDip] = useState(entry?.energyDip ?? null);
-  const [napped, setNapped] = useState(entry?.napped ?? null);
-  const [napMinutes, setNapMinutes] = useState(
-    entry?.napMinutes ? String(entry.napMinutes) : ""
-  );
-  const [note, setNote] = useState(entry?.note ?? "");
+const ENERGY_FACES = { low: "😴", usual: "😐", high: "⚡" } as const;
 
+/** Later that day: afternoon energy and any nap. */
+export function AfternoonForm({ entry, onSave }: FormProps) {
   return (
     <View style={{ gap: 16 }}>
-      <Field name="Afternoon energy dip" hint="1 barely, 5 severe">
+      <Field name="Afternoon energy">
         <Choice
-          label="Afternoon energy dip"
-          options={[1, 2, 3, 4, 5].map((value) => ({
+          label="Afternoon energy"
+          options={ENERGY_LEVELS.map(([value, title]) => ({
             value,
-            title: String(value),
+            title: `${ENERGY_FACES[value]} ${title}`,
           }))}
-          value={energyDip}
-          onChange={setEnergyDip}
+          value={entry?.energy ?? null}
+          onChange={(energy) => onSave({ energy })}
         />
       </Field>
 
@@ -680,48 +787,27 @@ export function AfternoonForm({ entry, onSave, onCancel }: FormProps) {
         <Choice
           label="Nap"
           options={YES_NO}
-          value={napped}
-          onChange={setNapped}
+          value={entry?.napped ?? null}
+          onChange={(napped) =>
+            onSave({ napped, ...(napped ? {} : { napMinutes: null }) })
+          }
         />
-        {napped ? (
-          <TextInput
-            aria-label="Nap minutes"
-            value={napMinutes}
-            onChangeText={(value) => setNapMinutes(value.replace(/\D/g, ""))}
+      </Field>
+      {entry?.napped ? (
+        <Field name="About how long" hint="minutes, optional">
+          <SavedText
+            label="Nap minutes"
+            value={entry.napMinutes ? String(entry.napMinutes) : ""}
+            onSave={(minutes) =>
+              onSave({ napMinutes: minutes ? Number(minutes) : null })
+            }
             placeholder="Minutes"
-            placeholderTextColor={PLACEHOLDER}
-            inputMode="numeric"
             maxLength={3}
-            style={[input, { marginTop: 2, width: 140 }]}
+            numeric
+            width={140}
           />
-        ) : null}
-      </Field>
-
-      <Field name="Note" hint="optional">
-        <TextInput
-          aria-label="Note"
-          value={note}
-          onChangeText={setNote}
-          placeholder="Anything else about this Night"
-          placeholderTextColor={PLACEHOLDER}
-          maxLength={200}
-          style={input}
-        />
-      </Field>
-
-      <SaveRow
-        disabled={energyDip === null}
-        hint="Pick the energy dip to save."
-        onCancel={onCancel}
-        onSave={() =>
-          onSave({
-            energyDip,
-            napped,
-            napMinutes: napped && napMinutes ? Number(napMinutes) : null,
-            note: text(note),
-          })
-        }
-      />
+        </Field>
+      ) : null}
     </View>
   );
 }

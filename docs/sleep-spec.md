@@ -18,36 +18,39 @@ Terms in capitals are defined in `GLOSSARY.md`.
 
 ## The three checks
 
+There is no Save button. Each answer saves the moment it is given. Text saves when he leaves the field. The two times depend on each other, so they save as a pair once both are set.
+
 **Evening Check**
 
 - Last caffeine or stimulant: a time, or "None today".
 - Screen-free wind-down (15 to 20 minutes before lights out): yes or no.
-- Supplements: any number, each with a name, a dose and a time. The list starts as a copy of the last Night's, so an unchanged routine is zero typing.
+- Supplements: any number, each with a name, a dose and a time. The list starts as a copy of the last Night's, and the first answer of the check keeps that copy, so an unchanged routine is zero typing.
 
 **Morning Check**
 
-- Lights-out time and wake time. Hours slept are worked out and shown ("10:30 PM to 4:30 AM, 6.0 hrs"). Lights out starts at the last Night's time. Wake starts at the time now.
-- Paralysis or intense dreams at sleep onset: yes or no, with a short note if yes.
+- Lights-out time and wake time. Hours slept are worked out and shown ("10:30 PM to 4:30 AM, 6.0 hrs"). Lights out starts at the last Night's time and wake starts at the time now. Those starting times are not saved until he changes one or taps "These are right", so opening the check never logs a Night he did not confirm.
 - Slept straight through: yes or no. If no, three more questions appear:
   - How often he woke: once, a few times, or many. Optional. No exact count, because he should not have to keep one in his head at night.
-  - What woke him, any number of: bathroom, noise, dream or nightmare, discomfort, no clear reason, other. "No clear reason" is its own choice because it is the pattern he is looking for. "Other" has no text box, so the reasons stay countable. Anything specific goes in the Afternoon Check note.
+  - What woke him, any number of: bathroom, noise, dream or nightmare, discomfort, sleep paralysis, no clear reason, other. "No clear reason" is its own choice because it is the pattern he is looking for. "Other" has no text box, so the reasons stay countable.
   - Back to sleep easily: yes or no.
+- During the night, any of: sleep paralysis, intense dream. These show whether or not he slept through, because paralysis while falling asleep does not always wake him. Marking sleep paralysis as a reason for waking marks it here too.
+- Dreams he remembers: optional free text.
 - Wake-up state: wide awake or groggy.
 - Mood on waking, one of: refreshed, fine, frustrated, anxious. One choice, not several, so the Nights can be counted by mood.
-
-Starting sleep position was on the first list and was removed on 2026-11-30: he shifts around to get comfortable and would not remember it. The database column stays, unused.
+- Note: one optional line for anything else about the Night.
 
 **Afternoon Check**
 
-- Afternoon energy dip: 1 to 5.
-- Nap: yes or no, and rough minutes if yes.
-- Note: one optional line for anything else.
+- Afternoon energy: low, usual or high.
+- Nap: yes or no, and rough minutes if he knows them.
 
-Every field is optional in the database. A check counts as filled once its main field is set: wind-down for the Evening Check, both times for the Morning Check, the energy dip for the Afternoon Check.
+Every field is optional in the database. A check counts as filled once its main field is set: wind-down for the Evening Check, both times for the Morning Check, energy or the nap answer for the Afternoon Check.
+
+Changed on 2026-11-30 after his first night with it: starting sleep position was removed (he shifts around and would not remember it), "paralysis or intense dreams" with its note became the two marks and the dreams text, and the 1 to 5 energy dip became three levels. The old database columns stay, unused.
 
 ## Rules
 
-- **A Night is named by the date he wakes up.** Sunday's Night holds Saturday evening's check, the sleep that ended Sunday morning, and Sunday's Afternoon Check. It sits beside Sunday's Habits.
+- **A Night is stored by the date he wakes up, and shown as the evening into the morning** ("Sat 11/28 into Sun 11/29"). Sunday's Night holds Saturday evening's check, the sleep that ended Sunday morning, and Sunday's Afternoon Check. It sits beside Sunday's Habits.
 - **The Sleep Log does not use the 4:00 am rollover**, because he often wakes near it. It uses the calendar date and noon:
   - The Morning Check and Afternoon Check are for today's calendar date.
   - The Evening Check is for tomorrow's date from noon on, and for today's date before noon (so a check filled at 1:00 am still lands on the Night he is about to sleep).
@@ -62,12 +65,12 @@ Every field is optional in the database. A check counts as filled once its main 
 ## Screens
 
 - **Today:** a full-width Sleep button under Morning Drive and Journey, with the due check as its second line.
-- **Sleep Log (`/sleep`):** the due check open at the top, the other checks for the same Nights below it as collapsed rows, then the Nights as a list (date, lights out to wake, hours, and small marks for paralysis or dreams, waking in the night, groggy, mood, and the energy dip). A switch picks 7, 14, 30 or all Nights, and starts on 14. "All" goes back to the first Night with anything logged. Tapping a Night opens its three checks.
-- **Doctor View (`/sleep/doctor`):** the same 7, 14, 30 or all switch, opening on what the Sleep Log had chosen, then numbers across the Nights logged in that range (average hours, average lights-out and wake times, Nights with paralysis or dreams, Nights groggy, Nights slept straight through, each reason for waking counted, Nights he got back to sleep easily, each mood counted, average energy dip, Nights with a nap, Nights with a wind-down), then the Appointment Notes box, then one card per logged Night. Print gives a black-on-white landscape page with the numbers, the notes and a table of every Night in the range, blank where nothing was logged. Share hands the same content over as text.
+- **Sleep Log (`/sleep`):** one Night at a time. A header names it as the evening into the morning ("Sat 11/28 into Sun 11/29") with "Tonight", "Last night" or "An earlier Night" under it, and arrows to the Night before and after. Below it are that Night's three checks in order, each saying when it is filled ("Sat 11/28, before bed", "Sun 11/29, on waking", "Sun 11/29, later that day"). It opens on the Night with the due check, with that check open. Then the Nights as a list, labelled the same way (times, hours, and marks for waking in the night, sleep paralysis, intense dream, groggy, mood and energy). Tapping one shows that Night. A switch picks 7, 14, 30 or all Nights, and starts on 14. "All" goes back to the first Night with anything logged.
+- **Doctor View (`/sleep/doctor`):** the same 7, 14, 30 or all switch, opening on what the Sleep Log had chosen, then numbers across the Nights logged in that range (average hours, average lights-out and wake times, Nights with sleep paralysis, Nights with an intense dream, Nights groggy, Nights slept straight through, each reason for waking counted, Nights he got back to sleep easily, each mood counted, each energy level counted, Nights with a nap, Nights with a wind-down), then the Appointment Notes box, then one card per logged Night. Print gives a black-on-white landscape page with the numbers, the notes and a table of every Night in the range, blank where nothing was logged. Share hands the same content over as text.
 
 ## Data
 
-- **Sleep entry:** one row per user per Night (the wake date). Last caffeine time or none, wind-down, supplements (a list), position, lights-out time, wake time, paralysis or dreams and its note, wake state, slept through, how often he woke, the reasons, back to sleep easily, mood, energy dip, nap and its minutes, note. Clock times are stored as minutes since midnight.
+- **Sleep entry:** one row per user per Night (the wake date). Last caffeine time or none, wind-down, supplements (a list), lights-out time, wake time, slept through, how often he woke, the reasons, back to sleep easily, sleep paralysis, intense dream, dreams, wake state, mood, note, afternoon energy, nap and its minutes. Clock times are stored as minutes since midnight.
 - **Appointment Notes:** one text value in Settings.
 - Rows are locked to their owner with row level security. This is health information: it never goes to an outside service.
 

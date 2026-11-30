@@ -93,6 +93,7 @@ export {
 } from "./flight";
 export { replay, wasRefused, type QueuedChange } from "./outbox";
 export {
+  ENERGY_LEVELS,
   SLEEP_RANGES,
   WAKE_COUNTS,
   WAKE_MOODS,
@@ -103,6 +104,7 @@ export {
   emptySleepEntry,
   formatHours,
   formatNight,
+  formatNightSpan,
   lastNights,
   minutesSlept,
   nightForEvening,
@@ -116,6 +118,7 @@ export {
   sleepReportText,
   sleepRow,
   timeFieldValue,
+  type Energy,
   type SleepCheck,
   type SleepEntry,
   type SleepNumbers,
