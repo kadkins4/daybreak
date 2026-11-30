@@ -26,10 +26,15 @@ import { Splash } from "@/components/Splash";
 import { SunDial } from "@/components/SunDial";
 import { Wordmark } from "@/components/Wordmark";
 import { RoundButton } from "@/components/RoundButton";
-import { ComingButtons, PlaceholderTile } from "@/components/TodayParts";
+import {
+  ComingButtons,
+  PlaceholderTile,
+  SleepButton,
+} from "@/components/TodayParts";
 import { useDaybreakData } from "@/lib/daybreak-data";
 import { useJourneys } from "@/lib/journey";
 import { useSky } from "@/lib/sky";
+import { useSleep } from "@/lib/sleep";
 import { color, font, tile } from "@/lib/ui";
 import { usePageTitle } from "@/lib/title";
 
@@ -139,6 +144,7 @@ export default function Today() {
   const sky = useSky();
   const data = useDaybreakData();
   const journeys = useJourneys();
+  const sleep = useSleep();
 
   // Zero is today. One is yesterday, and so on back.
   const [daysBack, setDaysBack] = useState(0);
@@ -183,7 +189,7 @@ export default function Today() {
 
   // Shown only while taps or Journey changes cannot be sent. It floats over
   // the page, so nothing moves when it comes and goes.
-  const unsent = data.waiting + journeys.waiting;
+  const unsent = data.waiting + journeys.waiting + sleep.waiting;
   const waiting =
     unsent > 0 ? (
       <View
@@ -340,6 +346,7 @@ export default function Today() {
                 <View style={{ flex: 1, gap: 12 }}>{habitRows}</View>
               )}
               <ComingButtons />
+              <SleepButton />
             </View>
           </View>
         </View>
@@ -410,6 +417,7 @@ export default function Today() {
         </View>
 
         <ComingButtons />
+        <SleepButton />
 
         {notice}
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>

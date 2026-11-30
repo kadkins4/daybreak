@@ -1,4 +1,12 @@
-import { airportFor, formatFlightTime, secondsFlownAt } from "@daybreak/core";
+import {
+  airportFor,
+  deviceTimeZone,
+  dueCheck,
+  formatFlightTime,
+  nightForMorning,
+  secondsFlownAt,
+  sleepLine,
+} from "@daybreak/core";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
@@ -6,6 +14,7 @@ import { Pressable, Text, View } from "react-native";
 import { flightNow } from "@/lib/clock";
 import { useJourneys } from "@/lib/journey";
 import { useSky } from "@/lib/sky";
+import { useSleep } from "@/lib/sleep";
 import { color, font, label, tile } from "@/lib/ui";
 
 import { Icon, type IconName } from "./Icon";
@@ -200,5 +209,71 @@ export function ComingButtons() {
         </View>
       </Pressable>
     </View>
+  );
+}
+
+const DUE = {
+  evening: "Evening Check due",
+  morning: "Morning Check due",
+  afternoon: "Afternoon Check due",
+} as const;
+
+/** Opens the Sleep Log, and says which check is due. */
+export function SleepButton() {
+  const router = useRouter();
+  const { accent, now } = useSky();
+  const { entries } = useSleep();
+  const timeZone = deviceTimeZone();
+  const due = dueCheck(now, timeZone, (day) => entries[day]);
+  const detail = due
+    ? DUE[due.check]
+    : (sleepLine(entries[nightForMorning(now, timeZone)]) ?? "Logged");
+  return (
+    <Pressable
+      onPress={() => router.push("/sleep")}
+      accessibilityRole="button"
+      accessibilityLabel={`Sleep. ${detail}`}
+      style={({ pressed }) => [
+        tile(24),
+        {
+          height: 64,
+          paddingHorizontal: 16,
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 12,
+          opacity: pressed ? 0.7 : 1,
+        },
+      ]}
+    >
+      <View
+        style={{
+          width: 38,
+          height: 38,
+          borderRadius: 19,
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: due ? accent() : color.chip,
+        }}
+      >
+        <Icon
+          name="moon"
+          size={18}
+          color={due ? color.accentInk : color.text}
+        />
+      </View>
+      <View style={{ flexShrink: 1 }}>
+        <Text
+          style={{ fontFamily: font.semibold, fontSize: 16, color: color.text }}
+        >
+          Sleep
+        </Text>
+        <Text
+          numberOfLines={1}
+          style={{ fontFamily: font.regular, fontSize: 12, color: color.muted }}
+        >
+          {detail}
+        </Text>
+      </View>
+    </Pressable>
   );
 }

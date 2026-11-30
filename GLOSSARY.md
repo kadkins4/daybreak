@@ -47,6 +47,33 @@ _Avoid_: to-do, reminder (when talking about Daybreak's view)
 **Focus Guidance**:
 The AI's proposed top three priorities for the day, plus a weekly plan, drawn from tasks and calendar.
 
+### Sleep
+
+**Sleep Log**:
+The record of Kenny's sleep, one entry per Night, kept to show a doctor. It records and adds up; it gives no advice.
+_Avoid_: sleep tracker, sleep diary
+
+**Night**:
+One entry in the Sleep Log, named by the date he wakes up. Sunday's Night holds Saturday evening's check, the sleep that ended Sunday morning, and Sunday's Afternoon Check.
+_Avoid_: sleep session, day (for a sleep entry)
+
+**Evening Check**:
+The part of a Night filled before bed: last caffeine, wind-down, supplements and starting position.
+
+**Morning Check**:
+The part of a Night filled on waking: lights-out and wake times, paralysis or intense dreams, and wake-up state.
+
+**Afternoon Check**:
+The part of a Night filled later that day: the energy dip, any nap, and a note.
+
+**Doctor View**:
+The screen that shows the last 14 Nights as numbers and a table, with the Appointment Notes above, for printing or sharing.
+_Avoid_: export, report
+
+**Appointment Notes**:
+Free text Kenny writes for the appointment (what he has tried, his questions). Printed at the top of the Doctor View.
+_Avoid_: talking points
+
 ### Journeys
 
 **Journey**:

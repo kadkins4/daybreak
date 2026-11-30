@@ -13,6 +13,9 @@ before touching Expo APIs).
   now. Work one ticket at a time and mark it done in the file.
 - `docs/coffee-shop-spec.md`: a draft for the next Journey Mode. Not settled,
   no tickets yet.
+- `docs/sleep-spec.md` and `docs/sleep-tickets.md`: the Sleep Log, a record
+  of Kenny's sleep for his doctor. Built. It records and adds up, and gives
+  no advice.
 - `docs/journey-test.md`: Kenny's checklist for testing Journey by hand.
 - `docs/milestone-one-spec.md` and `docs/milestone-one-tickets.md`: Today
   and Habits. Finished.
@@ -34,4 +37,6 @@ before touching Expo APIs).
 ## Language
 
 Use the project's terms: Daybreak, Device, Today, Habit, Task, Journey, Mode,
-Morning Drive, Quick Bits, Ambient, Dark, Companion App, Focus Guidance.
+Morning Drive, Quick Bits, Ambient, Dark, Companion App, Focus Guidance,
+Sleep Log, Night, Evening Check, Morning Check, Afternoon Check, Doctor View,
+Appointment Notes.

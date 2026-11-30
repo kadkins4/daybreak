@@ -6,6 +6,7 @@ import { DaybreakDataProvider } from "@/lib/daybreak-data";
 import { JourneyProvider, databaseStore } from "@/lib/journey";
 import { useSession } from "@/lib/session";
 import { SkyProvider } from "@/lib/sky";
+import { SleepProvider } from "@/lib/sleep";
 
 export default function AppLayout() {
   const { session } = useSession();
@@ -19,22 +20,32 @@ export default function AppLayout() {
     <DaybreakDataProvider userId={session.user.id}>
       <SkyProvider>
         <JourneyProvider store={journeys} cacheKey={session.user.id}>
-          <Stack
-            screenOptions={{
-              headerShown: false,
-              contentStyle: { backgroundColor: "transparent" },
-            }}
-          >
-            <Stack.Screen name="index" options={{ title: "Daybreak" }} />
-            <Stack.Screen
-              name="journey"
-              options={{ title: "Journey · Daybreak" }}
-            />
-            <Stack.Screen
-              name="habits"
-              options={{ title: "Habits · Daybreak" }}
-            />
-          </Stack>
+          <SleepProvider userId={session.user.id}>
+            <Stack
+              screenOptions={{
+                headerShown: false,
+                contentStyle: { backgroundColor: "transparent" },
+              }}
+            >
+              <Stack.Screen name="index" options={{ title: "Daybreak" }} />
+              <Stack.Screen
+                name="journey"
+                options={{ title: "Journey · Daybreak" }}
+              />
+              <Stack.Screen
+                name="habits"
+                options={{ title: "Habits · Daybreak" }}
+              />
+              <Stack.Screen
+                name="sleep/index"
+                options={{ title: "Sleep · Daybreak" }}
+              />
+              <Stack.Screen
+                name="sleep/doctor"
+                options={{ title: "Sleep log · Daybreak" }}
+              />
+            </Stack>
+          </SleepProvider>
         </JourneyProvider>
       </SkyProvider>
     </DaybreakDataProvider>

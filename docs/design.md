@@ -30,7 +30,8 @@ Designed at 1280 by 720, landscape. Padding 32, gaps 20.
     row has a main line (18 px) and a muted second line (13 px).
   - **Centre:** the Sun Dial with the weather inside it.
   - **Right:** one row per Habit, sharing the height equally, then Morning
-    Drive and Journey as two small buttons side by side.
+    Drive and Journey as two small buttons side by side, then the Sleep
+    button at full width.
 - **Habit row:** a round icon chip, the name (19 px, semibold), a status line
   ("2 of 4", "Done", or the habit's note), a segmented progress bar for
   increment Habits, and the streak at the right.
@@ -43,7 +44,8 @@ order:
 1. Header: "Today" and the date.
 2. The Sun Dial, 320 px, with the weather inside it. No event names on the
    ring at this size, only dots.
-3. Morning Drive and Journey, side by side.
+3. Morning Drive and Journey, side by side, then the Sleep button at full
+   width. Its second line says which check is due.
 4. Habits as small squares, four across: icon chip, short name, progress.
 5. Top three Tasks.
 6. Up next events.
