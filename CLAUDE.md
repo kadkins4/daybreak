@@ -11,8 +11,8 @@ before touching Expo APIs).
 - `docs/adr/`: decisions that are hard to reverse, one short file each.
 - `docs/journey-spec.md` and `docs/journey-tickets.md`: what is being built
   now. Work one ticket at a time and mark it done in the file.
-- `docs/coffee-shop-spec.md`: a draft for the next Journey Mode. Not settled,
-  no tickets yet.
+- `docs/coffee-shop-spec.md` and `docs/coffee-shop-tickets.md`: the coffee
+  shop Mode for Journey. Being built now.
 - `docs/sleep-spec.md` and `docs/sleep-tickets.md`: the Sleep Log, a record
   of Kenny's sleep for his doctor. Built. It records and adds up, and gives
   no advice.

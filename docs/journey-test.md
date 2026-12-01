@@ -144,6 +144,26 @@ Open Daybreak first, then turn wifi off.
 - [ ] The flight runs smoothly on the Device's screen.
 - [ ] Buttons are big enough to hit by touch.
 
+## Coffee shop
+
+- [ ] The "Café" chip on the Journey map opens a card with the length wheels
+      and a focus line.
+- [ ] "Sit down" opens the drawn room and the café sound starts.
+- [ ] The chatter sounds like people in a room and no word can be made out.
+      Note it if it sounds like static or a waterfall.
+- [ ] A cup clinks now and then, and the door opens with a bell every minute
+      or so. Neither is louder than the chatter.
+- [ ] Rain, Fire, Music and Street each change the sound when switched. Rain
+      and Fire also show in the room.
+- [ ] The switches are still set the same way after a refresh.
+- [ ] Pause stops the clock, the sound and the movement in the room.
+- [ ] Today's button reads "At the café" with the time left.
+- [ ] The other screen shows the same session.
+- [ ] "Leave" asks first, then ends it with the focus minutes kept.
+- [ ] A session that runs out shows "Time's up" with no Miles, and the
+      Current Airport has not moved.
+- [ ] It all works in airplane mode.
+
 ## With the test login only
 
 Sign in as the test user on localhost, add `?fly=60` on one screen.

@@ -1,6 +1,6 @@
-# Coffee Shop Spec (draft)
+# Coffee Shop Spec
 
-**Status:** draft from 2026-11-28. Nothing here is settled until the open questions at the bottom are answered. No tickets yet.
+**Status:** settled on 2026-11-30. Tickets are in `docs/coffee-shop-tickets.md`.
 
 ## Goal
 
@@ -14,15 +14,15 @@ Terms in capitals are defined in `GLOSSARY.md`.
 - Any length, set with the same hours and minutes picker as a flight.
 - An optional focus line, the same as on a ticket.
 - Café sound made in the browser: low chatter that cannot be made out, cups clinking now and then, and a door that opens at random.
-- Extra sound layers he can switch on, starting with light rain outside.
-- One simple scene to look at, with the time left.
+- Extra sound layers he can switch on: rain, a fireplace, quiet music, and street noise when the door opens.
+- One drawn room to look at, with the time left.
 - Pause, resume and ending early.
 - The same sync and offline behavior as a flight.
 
 ## Out of scope
 
 - Miles, airports and routes. A coffee shop session goes nowhere.
-- Recorded audio.
+- Recorded audio, until Kenny has some to try.
 - More than one café scene.
 - Train, and the window-seat view for flights.
 - Everything in `docs/later.md`.
@@ -56,10 +56,10 @@ Terms in capitals are defined in `GLOSSARY.md`.
 - **Database:** the `journeys` table only allows the airplane Mode and expects either a destination or a heading. Both rules are loosened for the coffee shop.
 - **Journey screen:** the map opens as it does now, with a way to choose the coffee shop from it.
 
-## Open questions
+## Decided on 2026-11-30
 
-1. **How good does the chatter have to sound?** Sound made in the browser costs nothing to download and I can build it now, but made-up chatter may sound like a waterfall, not like people. Recorded loops sound real and add about 1 to 2 MB that every screen saves for offline.
-2. **What is on screen?** Options: a still scene in Daybreak's sun colors with small movement (steam, rain on the window, a light that flickers), a plain screen with the time and a few sound switches, or a drawn room in the lofi style.
-3. **Where is it picked?** A chip on the Journey map next to "Any length", or a first screen that asks "Flight or coffee shop?".
-4. **Which sound layers on day one?** Rain is in. Others to consider: a fireplace, quiet music, street noise when the door opens.
-5. **Does it count toward totals?** The summary shows Miles in all and airports visited. A coffee shop session adds to neither. Focus minutes in all could be added as a third total.
+- **Chatter** starts as sound made in the browser. Kenny may record or find real café sound later, and it replaces the made-up chatter if it sounds better.
+- **Where it is picked:** a chip on the Journey map, next to "Any length".
+- **Sound layers on day one:** rain, a fireplace, quiet music, and street noise when the door opens. Each has its own switch.
+- **Totals:** focus minutes in all is added as a third total next to Miles and airports visited. A coffee shop session adds to that one only.
+- **What is on screen:** the drawn lofi room (mock C): a window onto a city at night, a desk with a laptop and a cup, a plant, a cat and a lamp, in its own purple colors. Rain shows on the window and the fire shows in the room when those layers are on. It does not follow the sun colors.

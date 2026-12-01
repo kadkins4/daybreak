@@ -341,6 +341,141 @@ function LengthPicker({
   );
 }
 
+/** Sitting down at the coffee shop: how long, and what for. */
+function CafeCard({
+  city,
+  onClose,
+  onSit,
+}: {
+  city: string;
+  onClose: () => void;
+  onSit: (minutes: number, focus: string) => void;
+}) {
+  const insets = useSafeAreaInsets();
+  const { accent } = useSky();
+  const [minutes, setMinutes] = useState(30);
+  const [focus, setFocus] = useState("");
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  const set = (next: number) =>
+    setMinutes(Math.max(SHORTEST_ROUND_TRIP_MINUTES, next));
+  return (
+    <View
+      style={[
+        web({ position: "fixed" }),
+        {
+          position: "absolute",
+          top: 0,
+          right: 0,
+          bottom: 0,
+          left: 0,
+          alignItems: "center",
+          justifyContent: "center",
+          paddingTop: insets.top + 16,
+          paddingBottom: insets.bottom + 16,
+          paddingHorizontal: 16,
+          backgroundColor: "rgba(0,0,0,0.5)",
+        },
+      ]}
+    >
+      <View
+        accessibilityRole="summary"
+        style={[
+          tile(28),
+          { width: "100%", maxWidth: 420, padding: 20, gap: 14 },
+        ]}
+      >
+        <View style={{ flexDirection: "row", alignItems: "center" }}>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text
+              style={{
+                fontFamily: font.semibold,
+                fontSize: 20,
+                color: color.text,
+              }}
+            >
+              Coffee shop
+            </Text>
+            <Text
+              style={{
+                fontFamily: font.regular,
+                fontSize: 14,
+                color: color.muted,
+              }}
+            >
+              A café in {city}. No Miles, just the time.
+            </Text>
+          </View>
+          <RoundButton
+            icon="close"
+            label="Back to the map"
+            size={32}
+            onPress={onClose}
+          />
+        </View>
+        <View style={{ flexDirection: "row", gap: 8 }}>
+          <Wheel
+            values={HOURS}
+            value={hours}
+            unit="h"
+            onChange={(next) => set(next * 60 + rest)}
+          />
+          <Wheel
+            values={MINUTES}
+            value={rest}
+            unit="min"
+            onChange={(next) => set(hours * 60 + next)}
+          />
+        </View>
+        <TextInput
+          value={focus}
+          onChangeText={setFocus}
+          placeholder="What are you focusing on? (optional)"
+          placeholderTextColor={color.muted}
+          accessibilityLabel="What are you focusing on? Optional"
+          maxLength={120}
+          returnKeyType="go"
+          onSubmitEditing={() => onSit(minutes, focus)}
+          style={{
+            height: 48,
+            borderRadius: 14,
+            borderWidth: 1,
+            borderColor: color.border,
+            backgroundColor: "rgba(255,255,255,0.06)",
+            paddingHorizontal: 14,
+            fontFamily: font.regular,
+            fontSize: 16,
+            color: color.text,
+          }}
+        />
+        <Pressable
+          onPress={() => onSit(minutes, focus)}
+          accessibilityRole="button"
+          accessibilityLabel={`Sit down for ${formatFlightTime(minutes)}`}
+          style={({ pressed }) => ({
+            height: 52,
+            borderRadius: 26,
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: accent(),
+            opacity: pressed ? 0.75 : 1,
+          })}
+        >
+          <Text
+            style={{
+              fontFamily: font.semibold,
+              fontSize: 17,
+              color: color.accentInk,
+            }}
+          >
+            Sit down · {formatFlightTime(minutes)}
+          </Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
 /** The button that turns a chosen flight into a ticket. */
 function TicketButton({ onPress }: { onPress: () => void }) {
   const { accent } = useSky();
@@ -585,6 +720,7 @@ export function JourneyPicker({ onBack }: { onBack: () => void }) {
   // The heading of the chosen Round Trip, or null when that is not chosen.
   const [tripHeading, setTripHeading] = useState<number | null>(null);
   const [ticket, setTicket] = useState<FlightPlan | null>(null);
+  const [cafe, setCafe] = useState(false);
   // Where he really is, once the screen has found out.
   const position = useRef<Place | null>(null);
   const [movedTo, setMovedTo] = useState<Airport | null>(null);
@@ -754,7 +890,7 @@ export function JourneyPicker({ onBack }: { onBack: () => void }) {
                 {
                   height: 46,
                   flexShrink: 1,
-                  paddingHorizontal: 16,
+                  paddingHorizontal: wide ? 16 : 13,
                   flexDirection: "row",
                   alignItems: "center",
                   gap: 8,
@@ -773,14 +909,44 @@ export function JourneyPicker({ onBack }: { onBack: () => void }) {
               >
                 {airport.city}
               </Text>
+              {wide ? (
+                <Text
+                  style={{
+                    fontFamily: font.medium,
+                    fontSize: 14,
+                    color: color.muted,
+                  }}
+                >
+                  {airport.code}
+                </Text>
+              ) : null}
+            </Pressable>
+          ) : null}
+          {airport && !searching && !timing ? (
+            <Pressable
+              onPress={() => setCafe(true)}
+              accessibilityRole="button"
+              accessibilityLabel="Coffee shop. Focus with no flight"
+              style={({ pressed }) => [
+                tile(23),
+                {
+                  height: 46,
+                  marginLeft: "auto",
+                  paddingHorizontal: wide ? 16 : 13,
+                  justifyContent: "center",
+                  opacity: pressed ? 0.7 : 1,
+                },
+              ]}
+            >
               <Text
+                numberOfLines={1}
                 style={{
                   fontFamily: font.medium,
-                  fontSize: 14,
-                  color: color.muted,
+                  fontSize: 15,
+                  color: color.text,
                 }}
               >
-                {airport.code}
+                {wide ? "Coffee shop" : "Café"}
               </Text>
             </Pressable>
           ) : null}
@@ -802,8 +968,7 @@ export function JourneyPicker({ onBack }: { onBack: () => void }) {
                 tile(23),
                 {
                   height: 46,
-                  marginLeft: "auto",
-                  paddingHorizontal: 16,
+                  paddingHorizontal: wide ? 16 : 13,
                   justifyContent: "center",
                   opacity: pressed ? 0.7 : 1,
                 },
@@ -884,7 +1049,7 @@ export function JourneyPicker({ onBack }: { onBack: () => void }) {
         ) : null}
       </View>
 
-      {airport && !searching && !mustPick && !ticket ? (
+      {airport && !searching && !mustPick && !ticket && !cafe ? (
         <View
           pointerEvents="box-none"
           style={{
@@ -926,6 +1091,26 @@ export function JourneyPicker({ onBack }: { onBack: () => void }) {
         </View>
       ) : null}
 
+      {cafe && airport ? (
+        <CafeCard
+          city={airport.city}
+          onClose={() => setCafe(false)}
+          onSit={(minutes, focus) =>
+            takeOff({
+              mode: "coffee_shop",
+              plan: {
+                origin: airport,
+                destination: null,
+                outboundHeading: null,
+                plannedSeconds: minutes * 60,
+                plannedMiles: 0,
+              },
+              focus,
+              position: position.current,
+            })
+          }
+        />
+      ) : null}
       {ticket ? (
         <JourneyTicket
           plan={ticket}

@@ -321,22 +321,30 @@ export function pausedPastRollover(
   return dayFor(pausedAt, timeZone) < dayFor(now, timeZone);
 }
 
-/** Miles and airports across every Journey so far. */
+/**
+ * Miles, airports and focus minutes across every Journey so far. Minutes
+ * count once a Journey has ended, in any Mode.
+ */
 export function journeyTotals(
   journeys: {
     origin: string;
     landedAt: string | null;
     milesEarned: number | null;
+    flownSeconds: number;
   }[]
-): { miles: number; airports: number } {
+): { miles: number; airports: number; minutes: number } {
   const visited = new Set<string>();
   let miles = 0;
+  let seconds = 0;
   for (const journey of journeys) {
     visited.add(journey.origin);
-    if (journey.landedAt) visited.add(journey.landedAt);
+    if (journey.landedAt) {
+      visited.add(journey.landedAt);
+      seconds += journey.flownSeconds;
+    }
     miles += journey.milesEarned ?? 0;
   }
-  return { miles, airports: visited.size };
+  return { miles, airports: visited.size, minutes: Math.floor(seconds / 60) };
 }
 
 /** Time left as a clock, e.g. "22:41" or "1:02:05". */

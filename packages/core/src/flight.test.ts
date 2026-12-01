@@ -290,12 +290,25 @@ describe("journeyTotals", () => {
   it("adds up Miles and counts each airport once", () => {
     expect(
       journeyTotals([
-        { origin: "BWI", landedAt: "PHL", milesEarned: 90 },
-        { origin: "PHL", landedAt: "PHL", milesEarned: 66.5 },
-        { origin: "PHL", landedAt: "BWI", milesEarned: 90 },
-        { origin: "BWI", landedAt: null, milesEarned: null },
+        { origin: "BWI", landedAt: "PHL", milesEarned: 90, flownSeconds: 1380 },
+        {
+          origin: "PHL",
+          landedAt: "PHL",
+          milesEarned: 66.5,
+          flownSeconds: 900,
+        },
+        { origin: "PHL", landedAt: "BWI", milesEarned: 90, flownSeconds: 1380 },
+        { origin: "BWI", landedAt: null, milesEarned: null, flownSeconds: 45 },
       ])
-    ).toEqual({ miles: 246.5, airports: 2 });
+    ).toEqual({ miles: 246.5, airports: 2, minutes: 61 });
+  });
+
+  it("counts a coffee shop session's minutes and none of its Miles", () => {
+    expect(
+      journeyTotals([
+        { origin: "SAN", landedAt: "SAN", milesEarned: 0, flownSeconds: 1500 },
+      ])
+    ).toEqual({ miles: 0, airports: 1, minutes: 25 });
   });
 });
 

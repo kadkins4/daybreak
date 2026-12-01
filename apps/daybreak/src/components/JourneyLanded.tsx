@@ -37,10 +37,14 @@ export function JourneyLanded({
   const { totals } = useJourneys();
   const here = airportFor(journey.landedAt ?? journey.origin);
   const city = here?.city ?? journey.landedAt ?? "";
+  const cafe = journey.mode === "coffee_shop";
   const roundTrip = journey.destination === null;
   const minutes = Math.floor(journey.flownSeconds / 60);
-  const title =
-    journey.status === "diverted"
+  const title = cafe
+    ? journey.status === "diverted"
+      ? "Left the café early"
+      : "Time's up"
+    : journey.status === "diverted"
       ? roundTrip || journey.landedAt === journey.origin
         ? `Back in ${city}`
         : `Diverted to ${city}`
@@ -95,8 +99,10 @@ export function JourneyLanded({
       >
         <View style={{ gap: 6, alignItems: "center" }}>
           <Text style={label}>
-            {journey.origin}
-            {roundTrip ? " · Round Trip" : ` to ${journey.destination}`}
+            {cafe
+              ? `A café in ${city}`
+              : journey.origin +
+                (roundTrip ? " · Round Trip" : ` to ${journey.destination}`)}
           </Text>
           <Text
             accessibilityRole="header"
@@ -125,7 +131,9 @@ export function JourneyLanded({
 
         <View style={{ flexDirection: "row", gap: 8 }}>
           <Figure value={formatFlightTime(minutes)} name="Focused" />
-          <Figure value={whole(journey.milesEarned ?? 0)} name="Miles" />
+          {cafe ? null : (
+            <Figure value={whole(journey.milesEarned ?? 0)} name="Miles" />
+          )}
         </View>
 
         <View
@@ -139,11 +147,12 @@ export function JourneyLanded({
         >
           <Figure value={whole(totals.miles)} name="Miles in all" />
           <Figure value={String(totals.airports)} name="Airports visited" />
+          <Figure value={whole(totals.minutes)} name="Focus minutes" />
         </View>
 
         <View style={{ flexDirection: "row", gap: 10 }}>
           {button("Today", onToday)}
-          {button("Fly again", onAgain, true)}
+          {button(cafe ? "Go again" : "Fly again", onAgain, true)}
         </View>
       </View>
     </View>

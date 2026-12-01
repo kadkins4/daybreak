@@ -1,6 +1,7 @@
 import { useRouter } from "expo-router";
 import { View } from "react-native";
 
+import { JourneyCafe } from "@/components/JourneyCafe";
 import { JourneyFlight } from "@/components/JourneyFlight";
 import { JourneyLanded } from "@/components/JourneyLanded";
 import { JourneyPicker } from "@/components/JourneyPicker";
@@ -9,8 +10,8 @@ import { useSky } from "@/lib/sky";
 import { usePageTitle } from "@/lib/title";
 
 /**
- * Journey: the flight when one is in the air, the summary when one has just
- * ended, and otherwise the map for picking the next one.
+ * Journey: the flight or the coffee shop while one is on, the summary when
+ * one has just ended, and otherwise the map for picking the next one.
  */
 export default function Journey() {
   usePageTitle("Journey · Daybreak");
@@ -20,6 +21,9 @@ export default function Journey() {
   const toToday = () =>
     router.canGoBack() ? router.back() : router.replace("/");
 
+  if (active?.mode === "coffee_shop") {
+    return <JourneyCafe journey={active} onMinimize={toToday} />;
+  }
   if (active) return <JourneyFlight journey={active} onMinimize={toToday} />;
   if (!ready) return <View style={{ flex: 1, backgroundColor: base }} />;
   if (summary) {

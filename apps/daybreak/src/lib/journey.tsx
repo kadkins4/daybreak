@@ -28,6 +28,14 @@ import {
 } from "react";
 import { Platform } from "react-native";
 
+import {
+  DEFAULT_LAYERS,
+  pauseCafe,
+  setCafeLayers,
+  startCafe,
+  stopCafe,
+  type CafeLayers,
+} from "./cafeSound";
 import { flightNow } from "./clock";
 import {
   enginePower,
@@ -41,9 +49,13 @@ import { readJson, writeJson } from "./storage";
 import { supabase } from "./supabase";
 import { currentPosition } from "./weather";
 
+export type Mode = "airplane" | "coffee_shop";
+
 /** One Journey, as every screen sees it. Times are in milliseconds. */
 export interface Journey extends FlightClock {
   id: string;
+  /** A flight, or a stay at the coffee shop, which goes nowhere. */
+  mode: Mode;
   origin: string;
   /** Null for a Round Trip. */
   destination: string | null;
@@ -79,6 +91,7 @@ export interface JourneyStore {
 
 interface Row {
   id: string;
+  mode: Mode;
   origin: string;
   destination: string | null;
   outbound_heading: number | null;
@@ -104,6 +117,7 @@ const stamp = (value: number | null | undefined) =>
 function fromRow(row: Row): Journey {
   return {
     id: row.id,
+    mode: row.mode ?? "airplane",
     origin: row.origin,
     destination: row.destination,
     outboundHeading: row.outbound_heading,
@@ -129,6 +143,7 @@ function fromRow(row: Row): Journey {
 function toRow(journey: Partial<Journey>): Partial<Row> {
   const row: Partial<Row> = {};
   if ("id" in journey) row.id = journey.id;
+  if ("mode" in journey) row.mode = journey.mode;
   if ("origin" in journey) row.origin = journey.origin;
   if ("destination" in journey) row.destination = journey.destination;
   if ("outboundHeading" in journey) {
@@ -157,7 +172,7 @@ function toRow(journey: Partial<Journey>): Partial<Row> {
 }
 
 const COLUMNS =
-  "id, origin, destination, outbound_heading, planned_seconds, " +
+  "id, mode, origin, destination, outbound_heading, planned_seconds, " +
   "planned_miles, focus, status, took_off_at, flown_seconds, resumed_at, " +
   "paused_at, ended_at, landed_at, miles_earned, takeoff_latitude, " +
   "takeoff_longitude";
@@ -228,6 +243,8 @@ export function databaseStore(userId: string): JourneyStore {
 
 /** What a new Journey needs to take off. */
 export interface Takeoff {
+  /** A flight when left out. */
+  mode?: Mode;
   plan: FlightPlan;
   focus: string;
   /** Where he really is, when the screen knows. */
@@ -243,7 +260,7 @@ interface Journeys {
   summary: Journey | null;
   /** The newest Journey of all, in any status. */
   latest: Journey | null;
-  totals: { miles: number; airports: number };
+  totals: { miles: number; airports: number; minutes: number };
   /** Headings of the most recent Round Trips, newest first. */
   recentHeadings: number[];
   /** How many changes are waiting for a connection. */
@@ -254,9 +271,12 @@ interface Journeys {
   /** Ends the flight now, by the Diversion rule. */
   endEarly: () => void;
   dismissSummary: () => void;
-  /** True while this screen is playing the flight's sound. */
+  /** True while this screen is playing the Journey's sound. */
   soundOn: boolean;
   toggleSound: () => void;
+  /** The coffee shop's sound layers, as chosen on this screen. */
+  cafeLayers: CafeLayers;
+  toggleCafeLayer: (name: keyof CafeLayers) => void;
   airportStatus: "idle" | "loading" | "ready" | "pick";
   airport: Airport | null;
   chooseAirport: (airport: Airport) => void;
@@ -269,6 +289,11 @@ const JourneyContext = createContext<Journeys | null>(null);
 const SAVED_AIRPORT = "daybreak.currentAirport";
 const SEEN = "daybreak.journey.seen";
 const MUTED = "daybreak.journey.muted";
+const LAYERS = "daybreak.journey.cafeLayers";
+
+/** Starts the sound that goes with a Mode. True when sound is available. */
+const startSoundFor = (mode: Mode) =>
+  mode === "coffee_shop" ? startCafe() : startSound();
 /** How long to wait before trying again to send what is waiting. */
 const RETRY_MS = 5000;
 
@@ -342,6 +367,7 @@ export function JourneyProvider({
     useState<Journeys["airportStatus"]>("idle");
   const [airport, setAirport] = useState<Airport | null>(null);
   const [soundOn, setSoundOn] = useState(false);
+  const [cafeLayers, setLayers] = useState<CafeLayers>(DEFAULT_LAYERS);
   const journeysRef = useRef<Journey[]>([]);
   const savedMuted = useRef(false);
   const saved = `daybreak.journeys.${cacheKey}`;
@@ -448,13 +474,19 @@ export function JourneyProvider({
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const [list, lastSeen, muted, unsent] = await Promise.all([
+      const [list, lastSeen, muted, unsent, layers] = await Promise.all([
         readJson<Journey[]>(saved),
         readJson<string>(SEEN),
         readJson<boolean>(MUTED),
         readJson<Waiting[]>(outboxKey),
+        readJson<Partial<CafeLayers>>(LAYERS),
       ]);
       if (cancelled) return;
+      if (layers) {
+        const chosen = { ...DEFAULT_LAYERS, ...layers };
+        setLayers(chosen);
+        setCafeLayers(chosen);
+      }
       if (unsent?.length && outbox.current.length === 0) {
         outbox.current = unsent;
         setWaiting(unsent.length);
@@ -528,8 +560,9 @@ export function JourneyProvider({
       if (ending.current.has(journey.id)) return;
       ending.current.add(journey.id);
       // The airport first, so a screen that hears about the landing finds
-      // the Current Airport already moved.
-      moveTo(landing.airport);
+      // the Current Airport already moved. The coffee shop goes nowhere.
+      // A Journey saved on this screen before Modes existed is a flight.
+      if (journey.mode !== "coffee_shop") moveTo(landing.airport);
       apply(
         journey.id,
         {
@@ -559,7 +592,9 @@ export function JourneyProvider({
         journey,
         "diverted",
         now,
-        diversionAt(plan, milesFlownAt(flown, plan)),
+        journey.mode === "coffee_shop"
+          ? { airport: plan.origin, miles: 0 }
+          : diversionAt(plan, milesFlownAt(flown, plan)),
         flown
       );
     },
@@ -615,8 +650,9 @@ export function JourneyProvider({
     return () => clearInterval(timer);
   }, [active, end, divert]);
 
-  // The flight's sound follows the flight on this screen.
+  // The Journey's sound follows the Journey on this screen.
   const activeId = active?.id ?? null;
+  const activeMode = active ? (active.mode ?? "airplane") : null;
   const flying = active?.status === "flying";
   const activeRef = useRef(active);
   activeRef.current = active;
@@ -624,16 +660,23 @@ export function JourneyProvider({
   useEffect(() => {
     if (!soundOn) return;
     if (!activeId) {
-      // Touchdown, or the flight was ended: a chime, then quiet.
-      if (hadFlight.current) playChime("landing");
+      // Touchdown, or the Journey was ended: a chime for a flight, then
+      // quiet.
+      if (hadFlight.current === "airplane") playChime("landing");
       hadFlight.current = null;
       stopSound(5);
+      stopCafe(4);
       setSoundOn(false);
       return;
     }
-    hadFlight.current = activeId;
+    hadFlight.current = activeMode;
     if (!flying) {
       pauseSound();
+      pauseCafe();
+      return;
+    }
+    if (activeMode === "coffee_shop") {
+      startCafe();
       return;
     }
     startSound();
@@ -655,8 +698,14 @@ export function JourneyProvider({
     tick();
     const timer = setInterval(tick, 1000);
     return () => clearInterval(timer);
-  }, [soundOn, activeId, flying]);
-  useEffect(() => () => stopSound(0), []);
+  }, [soundOn, activeId, activeMode, flying]);
+  useEffect(
+    () => () => {
+      stopSound(0);
+      stopCafe(0);
+    },
+    []
+  );
 
   const value = useMemo<Journeys>(() => {
     const latest = journeys[0] ?? null;
@@ -680,11 +729,12 @@ export function JourneyProvider({
         .slice(0, 4)
         .map((journey) => journey.outboundHeading as number),
       waiting: stuck ? waiting : 0,
-      takeOff: ({ plan, focus, position }) => {
+      takeOff: ({ mode = "airplane", plan, focus, position }) => {
         if (journeysRef.current.some(inProgress)) return;
         const now = flightNow();
         const journey: Journey = {
           id: newId(),
+          mode,
           origin: plan.origin.code,
           destination: plan.destination?.code ?? null,
           outboundHeading: plan.outboundHeading,
@@ -703,7 +753,7 @@ export function JourneyProvider({
         };
         setJourneys([journey, ...journeysRef.current]);
         // The punch is a tap, which is what lets a browser start sound.
-        if (!savedMuted.current && startSound()) setSoundOn(true);
+        if (!savedMuted.current && startSoundFor(mode)) setSoundOn(true);
         queue({ kind: "add", item: journey });
       },
       pause: () => {
@@ -741,11 +791,19 @@ export function JourneyProvider({
         const next = !soundOn;
         savedMuted.current = !next;
         void writeJson(MUTED, !next);
-        if (next) setSoundOn(startSound());
+        if (next) setSoundOn(startSoundFor(active?.mode ?? "airplane"));
         else {
           stopSound(0.4);
+          stopCafe(0.4);
           setSoundOn(false);
         }
+      },
+      cafeLayers,
+      toggleCafeLayer: (name) => {
+        const next = { ...cafeLayers, [name]: !cafeLayers[name] };
+        setLayers(next);
+        setCafeLayers(next);
+        void writeJson(LAYERS, next);
       },
       airportStatus,
       airport,
@@ -778,6 +836,7 @@ export function JourneyProvider({
     active,
     seen,
     soundOn,
+    cafeLayers,
     airportStatus,
     airport,
     waiting,

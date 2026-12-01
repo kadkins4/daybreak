@@ -74,6 +74,11 @@ flight can be paused, minimized to Today, or ended early, which lands at the
 last airport it passed. The next Journey starts from wherever the last one
 landed, and every screen signed in shows the same flight.
 
+A Journey can also be spent in the coffee shop: any length, a drawn room,
+and café sound with rain, a fire, quiet music and the street outside as
+extra layers. It goes nowhere, earns no Miles and needs no map, so it works
+with no connection.
+
 ## What comes next
 
 - **Tasks and events**: Apple Reminders and calendars on Today, with a

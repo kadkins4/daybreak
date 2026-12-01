@@ -77,11 +77,11 @@ _Avoid_: talking points
 ### Journeys
 
 **Journey**:
-A timed focus session presented as a trip in a chosen travel mode, with its own sound and visuals, logged with route, length and Miles. In airplane Mode a Journey is a flight between two airports.
+A timed focus session set in a chosen Mode, with its own sound and visuals, logged with its length and, for a trip, its route and Miles. In airplane Mode a Journey is a flight between two airports. In coffee shop Mode it is a stay in a café.
 _Avoid_: focus session, timer, pomodoro
 
 **Mode**:
-The kind of travel a Journey uses. Airplane comes first, then train.
+The setting a Journey takes place in. Airplane is a flight between airports. Coffee shop is a stay in a café in the Current Airport's city: it goes nowhere and earns no Miles. Train comes later.
 _Avoid_: theme, vehicle
 
 **Current Airport**:

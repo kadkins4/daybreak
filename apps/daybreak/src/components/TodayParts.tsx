@@ -121,7 +121,11 @@ function useJourneyNote(): { title: string; detail: string } | null {
   if (active) {
     const left = active.plannedSeconds - secondsFlownAt(active, flightNow());
     return {
-      title: flying ? "In flight" : "Paused",
+      title: !flying
+        ? "Paused"
+        : active.mode === "coffee_shop"
+          ? "At the café"
+          : "In flight",
       detail:
         left < 60
           ? "Under a minute left"
@@ -130,6 +134,10 @@ function useJourneyNote(): { title: string; detail: string } | null {
   }
   if (summary) {
     const city = airportFor(summary.landedAt ?? "")?.city;
+    if (summary.mode === "coffee_shop") {
+      const minutes = Math.floor(summary.flownSeconds / 60);
+      return { title: "Café done", detail: `${formatFlightTime(minutes)}` };
+    }
     return { title: "Landed", detail: city ? `In ${city}` : "See the summary" };
   }
   return null;
