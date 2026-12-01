@@ -15,6 +15,8 @@ Ideas deliberately parked so they stay out of the current milestone.
 - Smaller airports as Journey destinations: regional fields, private airports and airstrips with no airline service
 - Levels, badges or streaks for Miles
 - Letting a Journey tick a Habit
+- More sound layers for the coffee shop: a fireplace, quiet music, street noise when the door opens
+- Real images or video for the coffee shop room in place of the drawing
 - Recorded café sound for the coffee shop, in place of the chatter made in the browser, once Kenny has a loop with no music and no clear words
 - Recorded cabin sound for Journeys, and Journey sound through the Device's speaker
 - Keeping map tiles on the device, so a flight opened with no connection shows real ground instead of the plain map

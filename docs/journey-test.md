@@ -153,9 +153,9 @@ Open Daybreak first, then turn wifi off.
       Note it if it sounds like static or a waterfall.
 - [ ] A cup clinks now and then, and the door opens with a bell every minute
       or so. Neither is louder than the chatter.
-- [ ] Rain, Fire, Music and Street each change the sound when switched. Rain
-      and Fire also show in the room.
-- [ ] The switches are still set the same way after a refresh.
+- [ ] The Rain switch at the top turns the rain sound and the rain on the
+      window on and off.
+- [ ] The switch is still set the same way after a refresh.
 - [ ] Pause stops the clock, the sound and the movement in the room.
 - [ ] Today's button reads "At the café" with the time left.
 - [ ] The other screen shows the same session.

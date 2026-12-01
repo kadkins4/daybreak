@@ -80,21 +80,6 @@
     opacity: 0.84;
   }
 }
-.cafe-fire {
-  animation: cafe-fire 1.3s ease-in-out infinite alternate;
-  transform-origin: 50% 100%;
-  transform-box: fill-box;
-}
-@keyframes cafe-fire {
-  from {
-    transform: scaleY(0.9) scaleX(1.04);
-    opacity: 0.8;
-  }
-  to {
-    transform: scaleY(1.08) scaleX(0.96);
-    opacity: 1;
-  }
-}
 .cafe-sway {
   animation: cafe-sway 6s ease-in-out infinite alternate;
   transform-origin: 50% 100%;

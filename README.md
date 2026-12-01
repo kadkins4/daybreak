@@ -75,9 +75,8 @@ last airport it passed. The next Journey starts from wherever the last one
 landed, and every screen signed in shows the same flight.
 
 A Journey can also be spent in the coffee shop: any length, a drawn room,
-and café sound with rain, a fire, quiet music and the street outside as
-extra layers. It goes nowhere, earns no Miles and needs no map, so it works
-with no connection.
+and café sound with rain outside. It goes nowhere, earns no Miles and needs
+no map, so it works with no connection.
 
 ## What comes next
 

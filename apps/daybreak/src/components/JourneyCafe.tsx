@@ -5,7 +5,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { CafeScene } from "@/components/CafeScene";
 import { RoundButton } from "@/components/RoundButton";
-import type { CafeLayers } from "@/lib/cafeSound";
 import { flightNow } from "@/lib/clock";
 import { useJourneys, type Journey } from "@/lib/journey";
 import { color, font, label, tile, web } from "@/lib/ui";
@@ -13,13 +12,6 @@ import { color, font, label, tile, web } from "@/lib/ui";
 // The room keeps its own colors, so its buttons do too.
 const LAVENDER = "#a9b8ff";
 const INK = "#1b1630";
-
-const LAYERS: { name: keyof CafeLayers; title: string; spoken: string }[] = [
-  { name: "rain", title: "Rain", spoken: "Rain" },
-  { name: "fire", title: "Fire", spoken: "Fireplace" },
-  { name: "music", title: "Music", spoken: "Quiet music" },
-  { name: "street", title: "Street", spoken: "Street noise with the door" },
-];
 
 function StripButton({
   name,
@@ -79,7 +71,7 @@ export function JourneyCafe({
     waiting,
   } = useJourneys();
   const [leaving, setLeaving] = useState(false);
-  const [stripHeight, setStripHeight] = useState(220);
+  const [stripHeight, setStripHeight] = useState(180);
   const [, redraw] = useState(0);
   useEffect(() => {
     const timer = setInterval(() => redraw((count) => count + 1), 250);
@@ -96,7 +88,6 @@ export function JourneyCafe({
     <View style={{ flex: 1, backgroundColor: INK }}>
       <CafeScene
         rain={cafeLayers.rain}
-        fire={cafeLayers.fire}
         paused={paused}
         floor={bottom + stripHeight + 14}
       />
@@ -124,6 +115,32 @@ export function JourneyCafe({
         >
           {city ? `A café in ${city}` : "The coffee shop"}
         </Text>
+        <Pressable
+          onPress={() => toggleCafeLayer("rain")}
+          accessibilityRole="switch"
+          accessibilityState={{ checked: cafeLayers.rain }}
+          accessibilityLabel="Rain outside"
+          style={({ pressed }) => [
+            tile(23),
+            {
+              height: 46,
+              paddingHorizontal: 16,
+              justifyContent: "center",
+              borderColor: cafeLayers.rain ? LAVENDER : color.border,
+              opacity: pressed ? 0.7 : 1,
+            },
+          ]}
+        >
+          <Text
+            style={{
+              fontFamily: font.medium,
+              fontSize: 14,
+              color: cafeLayers.rain ? color.text : color.muted,
+            }}
+          >
+            Rain
+          </Text>
+        </Pressable>
         <RoundButton
           icon={soundOn ? "sound" : "mute"}
           label={soundOn ? "Sound is on. Mute" : "Sound is off. Turn on"}
@@ -246,47 +263,6 @@ export function JourneyCafe({
             </>
           ) : (
             <>
-              <View
-                accessibilityLabel="Sounds"
-                style={{ flexDirection: "row", gap: 6 }}
-              >
-                {LAYERS.map(({ name, title, spoken }) => {
-                  const on = cafeLayers[name];
-                  return (
-                    <Pressable
-                      key={name}
-                      onPress={() => toggleCafeLayer(name)}
-                      accessibilityRole="switch"
-                      accessibilityState={{ checked: on }}
-                      accessibilityLabel={spoken}
-                      style={({ pressed }) => ({
-                        flex: 1,
-                        height: 34,
-                        borderRadius: 17,
-                        alignItems: "center",
-                        justifyContent: "center",
-                        borderWidth: 1,
-                        borderColor: on ? LAVENDER : color.border,
-                        backgroundColor: on
-                          ? "rgba(169,184,255,0.18)"
-                          : "transparent",
-                        opacity: pressed ? 0.7 : 1,
-                      })}
-                    >
-                      <Text
-                        numberOfLines={1}
-                        style={{
-                          fontFamily: font.medium,
-                          fontSize: 13,
-                          color: on ? color.text : color.muted,
-                        }}
-                      >
-                        {title}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
               <View style={{ flexDirection: "row", gap: 8 }}>
                 {paused ? (
                   <StripButton name="Resume" filled onPress={resume} />

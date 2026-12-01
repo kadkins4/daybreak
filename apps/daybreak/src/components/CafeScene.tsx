@@ -3,8 +3,6 @@ import { View } from "react-native";
 export interface CafeSceneProps {
   /** Rain on the window. */
   rain: boolean;
-  /** A fire in the room. */
-  fire: boolean;
   /** Holds every movement still. */
   paused: boolean;
   /** How much of the bottom of the screen the strip covers, in pixels. */

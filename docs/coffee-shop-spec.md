@@ -14,7 +14,7 @@ Terms in capitals are defined in `GLOSSARY.md`.
 - Any length, set with the same hours and minutes picker as a flight.
 - An optional focus line, the same as on a ticket.
 - Café sound made in the browser: low chatter that cannot be made out, cups clinking now and then, and a door that opens at random.
-- Extra sound layers he can switch on: rain, a fireplace, quiet music, and street noise when the door opens.
+- Rain outside, with its own switch.
 - One drawn room to look at, with the time left.
 - Pause, resume and ending early.
 - The same sync and offline behavior as a flight.
@@ -32,7 +32,7 @@ Terms in capitals are defined in `GLOSSARY.md`.
 1. Tap Journey on Today and choose between a flight and the coffee shop.
 2. Set how long to stay, and type what he is focusing on if he wants to.
 3. Sit down and hear the café, with the time left on screen.
-4. Switch rain on or off, and mute everything.
+4. Switch the rain on or off, and mute everything.
 5. Minimize to Today, where the Journey button shows the time left.
 6. Pause and resume.
 7. Leave early, or stay until the time is up and see a short summary.
@@ -47,7 +47,7 @@ Terms in capitals are defined in `GLOSSARY.md`.
 - **One Journey at a time** still holds: a coffee shop session and a flight cannot run together.
 - **Pause** stops the clock and the sound. A session left paused is ended at the 4:00 am rollover, as a flight is.
 - **Sound** is made in the browser so it plays with no connection. Chatter is shaped noise with no words in it. Cups and the door play at random gaps, never on a beat, and never louder than the chatter. A screen that joins a session already running starts muted.
-- **Sound layers** are remembered on each screen.
+- **The rain switch** is remembered on each screen.
 - **Offline.** Everything works on a screen that has opened Daybreak before. Changes are sent when the connection is back.
 
 ## Changes to what exists
@@ -60,6 +60,6 @@ Terms in capitals are defined in `GLOSSARY.md`.
 
 - **Chatter** starts as sound made in the browser. Kenny may record or find real café sound later, and it replaces the made-up chatter if it sounds better.
 - **Where it is picked:** a chip on the Journey map, next to "Any length".
-- **Sound layers on day one:** rain, a fireplace, quiet music, and street noise when the door opens. Each has its own switch.
+- **Sound layers:** rain only, with one switch. A fireplace, quiet music and street noise were built and cut on 2026-11-30, before the first push.
 - **Totals:** focus minutes in all is added as a third total next to Miles and airports visited. A coffee shop session adds to that one only.
-- **What is on screen:** the drawn lofi room (mock C): a window onto a city at night, a desk with a laptop and a cup, a plant, a cat and a lamp, in its own purple colors. Rain shows on the window and the fire shows in the room when those layers are on. It does not follow the sun colors.
+- **What is on screen:** the drawn lofi room (mock C): a window onto a city at night, a desk with a laptop and a cup, a plant, a cat and a lamp, in its own purple colors. Rain shows on the window when it is switched on. It does not follow the sun colors.

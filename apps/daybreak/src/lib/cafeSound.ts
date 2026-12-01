@@ -1,40 +1,25 @@
 // The coffee shop's sound, made in the browser so it plays with no
 // connection: chatter with no words in it, cups, a door with a bell, and
-// layers that can be switched on. Web only, like the flight's sound.
+// rain outside that can be switched off. Web only, like the flight's sound.
 
 /** The sound layers he can switch on and off. */
 export interface CafeLayers {
   rain: boolean;
-  fire: boolean;
-  music: boolean;
-  /** Street noise while the door is open. */
-  street: boolean;
 }
 
-export const DEFAULT_LAYERS: CafeLayers = {
-  rain: true,
-  fire: false,
-  music: false,
-  street: false,
-};
+export const DEFAULT_LAYERS: CafeLayers = { rain: true };
 
 const MASTER = 0.85;
 const VOICES = 9;
-const LEVEL = { chatter: 0.5, cups: 0.35, door: 0.4, street: 0.6 };
-const LAYER_LEVEL: Record<Exclude<keyof CafeLayers, "street">, number> = {
-  rain: 0.32,
-  fire: 0.5,
-  music: 0.16,
-};
+const LEVEL = { chatter: 0.5, cups: 0.35, door: 0.4, rain: 0.32 };
 
 interface Cafe {
   context: AudioContext;
   master: GainNode;
   noise: AudioBuffer;
-  layers: Record<Exclude<keyof CafeLayers, "street">, GainNode>;
+  rain: GainNode;
   cups: GainNode;
   door: GainNode;
-  streetGate: GainNode;
   /** False once the café is closed, which ends every repeating sound. */
   open: boolean;
 }
@@ -144,7 +129,7 @@ function cup(made: Cafe) {
   }
 }
 
-/** The bell over the door, the street while it is open, and it closing. */
+/** The bell over the door, and the door closing. */
 function door(made: Cafe) {
   const { context } = made;
   const now = context.currentTime;
@@ -162,20 +147,7 @@ function door(made: Cafe) {
   thud.connect(gain).connect(made.door);
   thud.start(now + 1.5);
   thud.stop(now + 2);
-  if (wanted.street) {
-    const gate = made.streetGate.gain;
-    gate.cancelScheduledValues(now);
-    gate.setTargetAtTime(1, now, 0.15);
-    gate.setTargetAtTime(0, now + 1.5, 0.12);
-  }
 }
-
-const CHORDS = [
-  [174.6, 220, 261.6, 329.6],
-  [164.8, 196, 246.9, 293.7],
-  [146.8, 174.6, 220, 261.6],
-  [130.8, 164.8, 196, 246.9],
-];
 
 function build(): Cafe | null {
   if (typeof window === "undefined") return null;
@@ -210,10 +182,9 @@ function build(): Cafe | null {
     context,
     master,
     noise,
-    layers: { rain: bus(0), fire: bus(0), music: bus(0) },
+    rain: bus(0),
     cups: bus(LEVEL.cups),
     door: bus(LEVEL.door),
-    streetGate: context.createGain(),
     open: true,
   };
 
@@ -249,7 +220,7 @@ function build(): Cafe | null {
   const hiss = context.createGain();
   hiss.gain.value = 0.22;
   noiseFrom(made).connect(above).connect(below).connect(hiss);
-  hiss.connect(made.layers.rain);
+  hiss.connect(made.rain);
   every(
     made,
     0.03,
@@ -258,77 +229,9 @@ function build(): Cafe | null {
       if (!wanted.rain) return;
       const side = context.createStereoPanner();
       side.pan.value = between(-1, 1);
-      side.connect(made.layers.rain);
+      side.connect(made.rain);
       const level = between(0.05, 0.2);
       ping(made, between(900, 2600), context.currentTime, 0.04, level, side);
-    },
-    0
-  );
-
-  // Fireplace: a low roar, and crackles.
-  const roar = context.createBiquadFilter();
-  roar.type = "lowpass";
-  roar.frequency.value = 260;
-  const roarLevel = context.createGain();
-  roarLevel.gain.value = 0.5;
-  noiseFrom(made).connect(roar).connect(roarLevel).connect(made.layers.fire);
-  every(
-    made,
-    0.04,
-    0.6,
-    () => {
-      if (!wanted.fire) return;
-      const now = context.currentTime;
-      const snap = context.createBufferSource();
-      snap.buffer = noise;
-      const band = context.createBiquadFilter();
-      band.type = "bandpass";
-      band.frequency.value = between(1500, 5000);
-      band.Q.value = 2;
-      const gain = context.createGain();
-      gain.gain.setValueAtTime(between(0.1, 0.5), now);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + between(0.01, 0.05));
-      snap.connect(band).connect(gain).connect(made.layers.fire);
-      snap.start(now, Math.random() * 5, 0.08);
-    },
-    0
-  );
-
-  // The street, heard only while the door is open.
-  const traffic = context.createBiquadFilter();
-  traffic.type = "lowpass";
-  traffic.frequency.value = 900;
-  made.streetGate.gain.value = 0;
-  noiseFrom(made).connect(traffic).connect(made.streetGate);
-  made.streetGate.connect(bus(LEVEL.street));
-
-  // Quiet music: slow, soft chords, each a little out of tune.
-  const tone = context.createBiquadFilter();
-  tone.type = "lowpass";
-  tone.frequency.value = 900;
-  tone.connect(made.layers.music);
-  let step = 0;
-  every(
-    made,
-    4,
-    4,
-    () => {
-      if (!wanted.music) return;
-      const now = context.currentTime;
-      for (const pitch of CHORDS[step % CHORDS.length]) {
-        const note = context.createOscillator();
-        note.type = "triangle";
-        note.frequency.value = pitch;
-        note.detune.value = between(-9, 9);
-        const gain = context.createGain();
-        gain.gain.setValueAtTime(0, now);
-        gain.gain.linearRampToValueAtTime(0.22, now + 0.5);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + 4.4);
-        note.connect(gain).connect(tone);
-        note.start(now + between(0, 0.08));
-        note.stop(now + 4.6);
-      }
-      step += 1;
     },
     0
   );
@@ -338,11 +241,8 @@ function build(): Cafe | null {
 
 function applyLayers() {
   if (!cafe) return;
-  const now = cafe.context.currentTime;
-  for (const name of ["rain", "fire", "music"] as const) {
-    const level = wanted[name] ? LAYER_LEVEL[name] : 0;
-    cafe.layers[name].gain.setTargetAtTime(level, now, 0.4);
-  }
+  const level = wanted.rain ? LEVEL.rain : 0;
+  cafe.rain.gain.setTargetAtTime(level, cafe.context.currentTime, 0.4);
 }
 
 /** Which layers should play. Kept even while the sound is off. */

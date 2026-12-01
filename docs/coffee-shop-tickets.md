@@ -9,8 +9,8 @@ Five tickets that build `docs/coffee-shop-spec.md`. All five are built. They wer
 
 ### 2. Café sound (done)
 
-- **Build:** chatter, cups and the door made in the browser, plus four layers with their own switches: rain, a fireplace, quiet music, and street noise while the door is open.
-- **Done when:** each layer can be switched on and off while the sound plays, and the choices hold after a refresh.
+- **Build:** chatter, cups and the door made in the browser, plus rain with its own switch.
+- **Done when:** the rain can be switched on and off while the sound plays, and the choice holds after a refresh.
 
 ### 3. Sitting down and leaving (done)
 
@@ -19,7 +19,7 @@ Five tickets that build `docs/coffee-shop-spec.md`. All five are built. They wer
 
 ### 4. The screens (done)
 
-- **Build:** a "Coffee shop" chip on the Journey map, a card to set the length and the focus line, the lofi room with the time left and the sound switches, a summary, and Today's button.
+- **Build:** a "Coffee shop" chip on the Journey map, a card to set the length and the focus line, the lofi room with the time left and the rain switch, a summary, and Today's button.
 - **Done when:** the whole session can be run on a phone, from the chip to the summary.
 
 ### 5. Docs (done)

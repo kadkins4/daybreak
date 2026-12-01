@@ -30,7 +30,7 @@ function drops() {
  * a cup, a plant and a cat. The desk sits just above the strip, and the
  * floor carries on behind it.
  */
-export function CafeScene({ rain, fire, paused, floor }: CafeSceneProps) {
+export function CafeScene({ rain, paused, floor }: CafeSceneProps) {
   const rainfall = useMemo(drops, []);
   return (
     <div
@@ -103,24 +103,6 @@ export function CafeScene({ rain, fire, paused, floor }: CafeSceneProps) {
           <path d="M322 470 q34 -40 18 -84 q-22 34 -18 84 Z" fill="#7cc9ad" />
         </g>
         <path d="M300 470 h44 l-6 44 h-32 Z" fill="#c9795b" />
-
-        {/* The fire, behind the cat */}
-        {fire ? (
-          <g className="cafe-fire">
-            <ellipse
-              cx="46"
-              cy="500"
-              rx="60"
-              ry="34"
-              fill="#ff9a5c"
-              opacity="0.12"
-            />
-            <path
-              d="M22 514 q-10 -34 8 -58 q4 24 14 13 q-2 -24 10 -35 q6 33 16 48 q4 18 -4 32 Z"
-              fill="#ff9a5c"
-            />
-          </g>
-        ) : null}
 
         {/* The desk, carried past both edges of a wide screen */}
         <rect x="-2000" y="514" width="4375" height="14" fill="#6b4f8a" />
