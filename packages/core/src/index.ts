@@ -93,6 +93,8 @@ export {
 } from "./flight";
 export { replay, wasRefused, type QueuedChange } from "./outbox";
 export {
+  AWAKE_SPANS,
+  DRINK_COUNTS,
   ENERGY_LEVELS,
   SLEEP_RANGES,
   WAKE_COUNTS,
@@ -103,6 +105,7 @@ export {
   dueCheck,
   emptySleepEntry,
   formatHours,
+  hoursLine,
   formatNight,
   formatNightSpan,
   lastNights,
@@ -112,6 +115,7 @@ export {
   nightLogged,
   nightsInRange,
   parseTimeField,
+  sleepHours,
   sleepLine,
   sleepNumberLines,
   sleepNumbers,
@@ -121,6 +125,7 @@ export {
   type Energy,
   type SleepCheck,
   type SleepEntry,
+  type SleepHours,
   type SleepNumbers,
   type SleepPatch,
   type SleepPosition,

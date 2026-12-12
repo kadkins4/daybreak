@@ -43,3 +43,9 @@ After Kenny's first night with it. Starting sleep position is removed. The Morni
 After Kenny's second look. No Save button: each answer saves itself, and the two times save as a pair. The Sleep Log shows one Night at a time under a header that names the evening and the morning, with arrows to move between Nights. "Paralysis or intense dreams" becomes sleep paralysis and intense dream marks plus a dreams text, and sleep paralysis is also a reason for waking. The energy dip becomes low, usual or high. The note moves to the Morning Check. The time in a time field sits in the middle.
 
 - **Done when:** a tap on any answer survives a reload with no Save, and an earlier Night's Evening Check can be filled from the header arrows.
+
+### 8. Time awake and alcohol (done)
+
+The Morning Check asks how long he was awake in the night, as a rough choice, and roughly when, in his words. Hours then show time in bed and time asleep, and the asleep figure says "about" everywhere. The Evening Check asks about alcohol: how many drinks and when the last one was. Both show on the Doctor View and in print.
+
+- **Done when:** a Night in bed 10:30 PM to 6:30 AM with an hour awake shows "In bed 8.0 hrs, asleep about 7.0 hrs", and the Doctor View counts the Nights with alcohol.

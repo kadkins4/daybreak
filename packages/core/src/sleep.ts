@@ -42,6 +42,25 @@ export const WAKE_MOODS: readonly [WakeMood, string][] = [
   ["anxious", "Anxious"],
 ];
 
+/**
+ * How long he was awake in the night, all wakings together, as a rough
+ * choice. The number is the minutes taken off the time in bed.
+ */
+export const AWAKE_SPANS: readonly [number, string][] = [
+  [10, "Under 15 min"],
+  [30, "30 min"],
+  [60, "1 hr"],
+  [120, "2 hrs"],
+  [180, "3+ hrs"],
+];
+/** Drinks in the evening. Three stands for three or more. */
+export const DRINK_COUNTS: readonly [number, string][] = [
+  [0, "None"],
+  [1, "1"],
+  [2, "2"],
+  [3, "3+"],
+];
+
 export type SleepCheck = "evening" | "morning" | "afternoon";
 
 export interface Supplement {
@@ -62,6 +81,9 @@ export interface SleepEntry {
   lastCaffeine: number | null;
   windDown: boolean | null;
   supplements: Supplement[] | null;
+  /** Drinks that evening: 0 to 3, where 3 means three or more. */
+  alcoholDrinks: number | null;
+  lastAlcohol: number | null;
   /** No longer asked. Kept so Nights that have it still load. */
   position: SleepPosition | null;
   // Morning Check
@@ -77,10 +99,14 @@ export interface SleepEntry {
   dreams: string | null;
   wakeState: WakeState | null;
   sleptThrough: boolean | null;
-  // The next three only mean something when he did not sleep through.
+  // The next five only mean something when he did not sleep through.
   wakeCount: WakeCount | null;
   wakeReasons: WakeReason[] | null;
   backToSleep: boolean | null;
+  /** Minutes awake in the night, his rough guess. One of AWAKE_SPANS. */
+  awakeMinutes: number | null;
+  /** Roughly when he woke, in his words, e.g. "2am, 4:30". */
+  wakeTimes: string | null;
   mood: WakeMood | null;
   // Afternoon Check
   /** The first form of the question, 1 to 5. No longer asked. */
@@ -101,6 +127,8 @@ export function emptySleepEntry(day: DayKey): SleepEntry {
     lastCaffeine: null,
     windDown: null,
     supplements: null,
+    alcoholDrinks: null,
+    lastAlcohol: null,
     position: null,
     lightsOut: null,
     wake: null,
@@ -114,6 +142,8 @@ export function emptySleepEntry(day: DayKey): SleepEntry {
     wakeCount: null,
     wakeReasons: null,
     backToSleep: null,
+    awakeMinutes: null,
+    wakeTimes: null,
     mood: null,
     energyDip: null,
     energy: null,
@@ -154,13 +184,56 @@ export function formatHours(minutes: number): string {
   return `${(minutes / 60).toFixed(1)} hrs`;
 }
 
-/** "10:30 PM to 4:30 AM, 6.0 hrs", or null until both times are set. */
+/**
+ * A Night's hours. In bed is lights out to wake. Asleep takes off the time
+ * he said he was awake, so it is an estimate whenever that is more than
+ * nothing. Null until both times are set.
+ */
+export interface SleepHours {
+  inBed: number;
+  asleep: number;
+  /** True when time awake was taken off. Say "about" when showing it. */
+  estimated: boolean;
+}
+
+export function sleepHours(
+  entry: Pick<
+    SleepEntry,
+    "lightsOut" | "wake" | "sleptThrough" | "awakeMinutes"
+  >
+): SleepHours | null {
+  if (entry.lightsOut === null || entry.wake === null) return null;
+  const inBed = minutesSlept(entry.lightsOut, entry.wake);
+  const awake =
+    entry.sleptThrough === false ? Math.max(0, entry.awakeMinutes ?? 0) : 0;
+  return {
+    inBed,
+    asleep: Math.max(0, inBed - awake),
+    estimated: awake > 0,
+  };
+}
+
+/** "6.0 hrs", or "In bed 8.0 hrs, asleep about 7.0 hrs". */
+export function hoursLine(hours: SleepHours): string {
+  return hours.estimated
+    ? `In bed ${formatHours(hours.inBed)}, ` +
+        `asleep about ${formatHours(hours.asleep)}`
+    : formatHours(hours.inBed);
+}
+
+/**
+ * "10:30 PM to 4:30 AM, 6.0 hrs", or "..., asleep about 5.0 hrs" when he
+ * was awake for part of it. Null until both times are set.
+ */
 export function sleepLine(entry: SleepEntry | undefined): string | null {
-  if (!entry || entry.lightsOut === null || entry.wake === null) return null;
+  const hours = entry ? sleepHours(entry) : null;
+  if (!entry || !hours) return null;
   return (
-    `${formatClock(entry.lightsOut, true)} to ` +
-    `${formatClock(entry.wake, true)}, ` +
-    formatHours(minutesSlept(entry.lightsOut, entry.wake))
+    `${formatClock(entry.lightsOut!, true)} to ` +
+    `${formatClock(entry.wake!, true)}, ` +
+    (hours.estimated
+      ? `asleep about ${formatHours(hours.asleep)}`
+      : formatHours(hours.inBed))
   );
 }
 
@@ -307,9 +380,15 @@ export interface SleepNumbers {
   nights: number;
   /** Nights with both lights-out and wake times. */
   nightsWithTimes: number;
+  /** Time asleep: time in bed less any time he said he was awake. */
   averageMinutesSlept: number | null;
   shortestMinutesSlept: number | null;
   longestMinutesSlept: number | null;
+  averageMinutesInBed: number | null;
+  /** Nights where time awake was taken off, so asleep is an estimate. */
+  nightsEstimated: number;
+  /** Nights with a drink, of the Nights the question was answered. */
+  alcohol: Tally;
   averageLightsOut: number | null;
   averageWake: number | null;
   /** Of the Nights with a Morning Check. */
@@ -344,9 +423,9 @@ export function sleepNumbers(entries: readonly SleepEntry[]): SleepNumbers {
   const timed = logged.filter(
     (entry) => entry.lightsOut !== null && entry.wake !== null
   );
-  const slept = timed.map((entry) =>
-    minutesSlept(entry.lightsOut!, entry.wake!)
-  );
+  const hours = timed.map((entry) => sleepHours(entry)!);
+  const slept = hours.map((item) => item.asleep);
+  const inBed = mean(hours.map((item) => item.inBed));
   // Bedtimes sit either side of midnight, so count the early hours as late.
   const lightsOut = mean(
     timed.map((entry) =>
@@ -382,6 +461,13 @@ export function sleepNumbers(entries: readonly SleepEntry[]): SleepNumbers {
       averageSlept === null ? null : Math.round(averageSlept),
     shortestMinutesSlept: slept.length ? Math.min(...slept) : null,
     longestMinutesSlept: slept.length ? Math.max(...slept) : null,
+    averageMinutesInBed: inBed === null ? null : Math.round(inBed),
+    nightsEstimated: hours.filter((item) => item.estimated).length,
+    alcohol: tally(
+      logged.map((entry) =>
+        entry.alcoholDrinks === null ? null : entry.alcoholDrinks > 0
+      )
+    ),
     averageLightsOut: lightsOut === null ? null : Math.round(lightsOut) % 1440,
     averageWake: wake === null ? null : Math.round(wake),
     // A pill left unticked on a filled Morning Check counts as a no.
@@ -414,7 +500,33 @@ function nameOf<T extends string>(
   return names.find(([key]) => key === value)?.[1] ?? "";
 }
 
-/** "Slept through", or how often he woke, why, and how getting back went. */
+/** "Awake about 1 hr", from the rough choice he made. */
+function awakeFor(minutes: number | null): string {
+  if (minutes === null) return "";
+  const name = AWAKE_SPANS.find(([value]) => value === minutes)?.[1];
+  if (!name) return `Awake about ${minutes} min`;
+  return /^(Under|\d+\+)/.test(name)
+    ? `Awake ${name.toLowerCase()}`
+    : `Awake about ${name}`;
+}
+
+/** "None", "1 drink" or "3+ drinks", then when the last one was. */
+function alcohol(entry: SleepEntry): string {
+  if (entry.alcoholDrinks === null) return "";
+  if (entry.alcoholDrinks === 0) return "None";
+  const count = entry.alcoholDrinks >= 3 ? "3+" : String(entry.alcoholDrinks);
+  return (
+    `${count} ${entry.alcoholDrinks === 1 ? "drink" : "drinks"}` +
+    (entry.lastAlcohol === null
+      ? ""
+      : `, last at ${formatClock(entry.lastAlcohol, true)}`)
+  );
+}
+
+/**
+ * "Slept through", or how often he woke, why, for how long, roughly when,
+ * and how getting back went.
+ */
 function nightWakings(entry: SleepEntry): string {
   if (entry.sleptThrough === null) return "";
   if (entry.sleptThrough) return "Slept through";
@@ -424,6 +536,8 @@ function nightWakings(entry: SleepEntry): string {
     WAKE_REASONS.filter(([reason]) => entry.wakeReasons?.includes(reason))
       .map(([, name]) => name)
       .join(", "),
+    awakeFor(entry.awakeMinutes),
+    entry.wakeTimes ? `Roughly when: ${entry.wakeTimes}` : "",
     entry.backToSleep === null
       ? ""
       : `Back to sleep easily: ${entry.backToSleep ? "yes" : "no"}`,
@@ -437,7 +551,10 @@ export interface SleepRow {
   night: string;
   lightsOut: string;
   wake: string;
+  /** Hours asleep, e.g. "6.0", or "about 5.0" when time awake came off. */
   hours: string;
+  /** Hours from lights out to wake, e.g. "6.0". */
+  inBed: string;
   /** "Sleep paralysis, Intense dream", or "None" on a filled Morning Check. */
   duringNight: string;
   dreams: string;
@@ -445,6 +562,7 @@ export interface SleepRow {
   energy: string;
   nap: string;
   caffeine: string;
+  alcohol: string;
   windDown: string;
   supplements: string;
   nightWakings: string;
@@ -454,7 +572,7 @@ export interface SleepRow {
 
 export function sleepRow(day: DayKey, entry: SleepEntry | undefined): SleepRow {
   const e = entry ?? emptySleepEntry(day);
-  const timed = e.lightsOut !== null && e.wake !== null;
+  const hours = sleepHours(e);
   const duringNight = [
     e.sleepParalysis ? "Sleep paralysis" : "",
     e.intenseDream ? "Intense dream" : "",
@@ -463,7 +581,10 @@ export function sleepRow(day: DayKey, entry: SleepEntry | undefined): SleepRow {
     night: formatNightSpan(day),
     lightsOut: e.lightsOut === null ? "" : formatClock(e.lightsOut, true),
     wake: e.wake === null ? "" : formatClock(e.wake, true),
-    hours: timed ? (minutesSlept(e.lightsOut!, e.wake!) / 60).toFixed(1) : "",
+    hours: hours
+      ? (hours.estimated ? "about " : "") + (hours.asleep / 60).toFixed(1)
+      : "",
+    inBed: hours ? (hours.inBed / 60).toFixed(1) : "",
     duringNight:
       duringNight.join(", ") || (checkFilled(e, "morning") ? "None" : ""),
     dreams: e.dreams ?? "",
@@ -480,6 +601,7 @@ export function sleepRow(day: DayKey, entry: SleepEntry | undefined): SleepRow {
       : e.lastCaffeine === null
         ? ""
         : formatClock(e.lastCaffeine, true),
+    alcohol: alcohol(e),
     windDown: yesNo(e.windDown),
     supplements: (e.supplements ?? [])
       .map((item) =>
@@ -516,10 +638,18 @@ export function sleepNumberLines(numbers: SleepNumbers): [string, string][] {
   const lines: [string, string][] = [
     ["Nights logged", String(numbers.nights)],
     [
-      "Average sleep",
+      "Average in bed",
+      numbers.averageMinutesInBed === null || numbers.nightsEstimated === 0
+        ? ""
+        : formatHours(numbers.averageMinutesInBed),
+    ],
+    [
+      // An estimate as soon as one Night had time awake taken off.
+      numbers.nightsEstimated > 0 ? "Average asleep" : "Average sleep",
       numbers.averageMinutesSlept === null
         ? ""
-        : `${formatHours(numbers.averageMinutesSlept)} (shortest ` +
+        : `${numbers.nightsEstimated > 0 ? "about " : ""}` +
+          `${formatHours(numbers.averageMinutesSlept)} (shortest ` +
           `${(numbers.shortestMinutesSlept! / 60).toFixed(1)}, longest ` +
           `${(numbers.longestMinutesSlept! / 60).toFixed(1)})`,
     ],
@@ -552,6 +682,7 @@ export function sleepNumberLines(numbers: SleepNumbers): [string, string][] {
     ["Mood on waking", counted(WAKE_MOODS, numbers.moods)],
     ["Afternoon energy", counted(ENERGY_LEVELS, numbers.energy)],
     ["Napped", of(numbers.napped)],
+    ["Alcohol in the evening", of(numbers.alcohol)],
     ["Screen-free wind-down", of(numbers.windDown)],
   ];
   return lines.filter(([, value]) => value !== "");
@@ -576,7 +707,8 @@ export function sleepReportText(
     const parts: [string, string][] = [
       ["Lights out", row.lightsOut],
       ["Wake", row.wake],
-      ["Hours", row.hours],
+      ["Hours asleep", row.hours],
+      ["Hours in bed", row.inBed],
       ["Sleep paralysis or intense dream", row.duringNight],
       ["Dreams", row.dreams],
       ["Wake-up state", row.wakeState],
@@ -585,6 +717,7 @@ export function sleepReportText(
       ["Afternoon energy", row.energy],
       ["Nap", row.nap],
       ["Last caffeine", row.caffeine],
+      ["Alcohol", row.alcohol],
       ["Wind-down", row.windDown],
       ["Supplements", row.supplements],
       ["Note", row.note],

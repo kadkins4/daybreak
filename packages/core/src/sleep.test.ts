@@ -6,12 +6,14 @@ import {
   emptySleepEntry,
   formatHours,
   formatNight,
+  hoursLine,
   lastNights,
   minutesSlept,
   nightsInRange,
   nightForEvening,
   nightForMorning,
   parseTimeField,
+  sleepHours,
   sleepLine,
   sleepNumberLines,
   sleepNumbers,
@@ -289,5 +291,104 @@ describe("the Doctor View", () => {
     expect(text).toContain("Ask about a sleep study.");
     expect(text).toContain("Sat 11/28 into Sun 11/29");
     expect(text).not.toContain("into Fri 11/27");
+  });
+});
+
+describe("time awake in the night", () => {
+  // In bed 10:30 pm to 6:30 am, awake for about an hour.
+  const broken = entry("2026-12-12", {
+    windDown: true,
+    alcoholDrinks: 2,
+    lastAlcohol: 21 * 60,
+    lightsOut: 1350,
+    wake: 390,
+    sleptThrough: false,
+    wakeCount: "once",
+    awakeMinutes: 60,
+    wakeTimes: "around 2am",
+    backToSleep: false,
+  });
+  const whole = entry("2026-12-11", {
+    windDown: true,
+    alcoholDrinks: 0,
+    lightsOut: 1350,
+    wake: 390,
+    sleptThrough: true,
+  });
+
+  it("takes time awake off the time in bed", () => {
+    expect(sleepHours(broken)).toEqual({
+      inBed: 480,
+      asleep: 420,
+      estimated: true,
+    });
+    expect(hoursLine(sleepHours(broken)!)).toBe(
+      "In bed 8.0 hrs, asleep about 7.0 hrs"
+    );
+    expect(sleepLine(broken)).toBe("10:30 PM to 6:30 AM, asleep about 7.0 hrs");
+  });
+
+  it("leaves a Night slept through as it was", () => {
+    expect(sleepHours(whole)).toEqual({
+      inBed: 480,
+      asleep: 480,
+      estimated: false,
+    });
+    expect(hoursLine(sleepHours(whole)!)).toBe("8.0 hrs");
+    // Time awake left over from an earlier answer does not count.
+    expect(sleepHours({ ...whole, awakeMinutes: 60 })!.asleep).toBe(480);
+    expect(sleepHours(entry("2026-12-10", { lightsOut: 0 }))).toBeNull();
+  });
+
+  it("never goes below nothing", () => {
+    expect(
+      sleepHours({ ...broken, lightsOut: 0, wake: 60, awakeMinutes: 180 })!
+        .asleep
+    ).toBe(0);
+  });
+
+  it("shows both figures, the wakings and the drinks in a row", () => {
+    expect(sleepRow(broken.day, broken)).toMatchObject({
+      hours: "about 7.0",
+      inBed: "8.0",
+      alcohol: "2 drinks, last at 9:00 PM",
+      nightWakings:
+        "Woke once. Awake about 1 hr. Roughly when: around 2am. " +
+        "Back to sleep easily: no",
+    });
+    expect(sleepRow(whole.day, whole)).toMatchObject({
+      hours: "8.0",
+      inBed: "8.0",
+      alcohol: "None",
+    });
+    expect(
+      sleepRow(broken.day, { ...broken, awakeMinutes: 10 }).nightWakings
+    ).toContain("Awake under 15 min");
+    expect(
+      sleepRow(broken.day, { ...broken, awakeMinutes: 180, alcoholDrinks: 3 })
+    ).toMatchObject({ alcohol: "3+ drinks, last at 9:00 PM" });
+    expect(
+      sleepRow(broken.day, { ...broken, alcoholDrinks: 1, lastAlcohol: null })
+        .alcohol
+    ).toBe("1 drink");
+  });
+
+  it("adds up asleep and in bed apart", () => {
+    const numbers = sleepNumbers([broken, whole]);
+    expect(numbers.averageMinutesSlept).toBe(450);
+    expect(numbers.averageMinutesInBed).toBe(480);
+    expect(numbers.shortestMinutesSlept).toBe(420);
+    expect(numbers.nightsEstimated).toBe(1);
+    expect(numbers.alcohol).toEqual({ yes: 1, answered: 2 });
+    const lines = Object.fromEntries(sleepNumberLines(numbers));
+    expect(lines["Average in bed"]).toBe("8.0 hrs");
+    expect(lines["Average asleep"]).toBe(
+      "about 7.5 hrs (shortest 7.0, longest 8.0)"
+    );
+    expect(lines["Alcohol in the evening"]).toBe("1 of 2 nights");
+    // With no time awake anywhere, there is one plain figure.
+    const plain = Object.fromEntries(sleepNumberLines(sleepNumbers([whole])));
+    expect(plain["Average sleep"]).toBe("8.0 hrs (shortest 8.0, longest 8.0)");
+    expect(plain["Average in bed"]).toBeUndefined();
   });
 });

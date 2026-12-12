@@ -65,12 +65,14 @@ function summary(entry: SleepEntry | undefined, check: SleepCheck): string {
     check === "evening"
       ? [
           row.caffeine && `Caffeine ${row.caffeine.toLowerCase()}`,
+          row.alcohol && `Alcohol ${row.alcohol.toLowerCase()}`,
           `Wind-down ${row.windDown.toLowerCase()}`,
           row.supplements,
         ]
       : check === "morning"
         ? [
             sleepLine(entry),
+            row.hours.startsWith("about") ? `In bed ${row.inBed} hrs` : "",
             row.nightWakings,
             // Paralysis that woke him is already in the line before.
             row.duringNight === "None"
@@ -341,6 +343,7 @@ export default function SleepLog() {
                 : logged
                   ? "No times yet"
                   : "Nothing logged",
+              row.hours.startsWith("about") ? `In bed ${row.inBed} hrs` : "",
               entry?.sleptThrough === false ? "Woke in the night" : "",
               row.duringNight === "None" ? "" : row.duringNight,
               entry?.wakeState === "groggy" ? "Groggy" : "",

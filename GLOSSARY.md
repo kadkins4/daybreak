@@ -58,7 +58,7 @@ One entry in the Sleep Log, stored by the date he wakes up and shown as the even
 _Avoid_: sleep session, day (for a sleep entry)
 
 **Evening Check**:
-The part of a Night filled before bed: last caffeine, wind-down and supplements.
+The part of a Night filled before bed: last caffeine, alcohol, wind-down and supplements.
 
 **Morning Check**:
 The part of a Night filled on waking: lights-out and wake times, night wakings, sleep paralysis or an intense dream, wake-up state, mood and a note.

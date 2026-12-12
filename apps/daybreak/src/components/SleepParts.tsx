@@ -1,12 +1,14 @@
 import {
+  AWAKE_SPANS,
+  DRINK_COUNTS,
   ENERGY_LEVELS,
   SLEEP_RANGES,
   WAKE_COUNTS,
   WAKE_MOODS,
   WAKE_REASONS,
   formatClock,
-  formatHours,
-  minutesSlept,
+  hoursLine,
+  sleepHours,
   parseTimeField,
   timeFieldValue,
   type SleepEntry,
@@ -227,7 +229,7 @@ function MultiChoice<T extends string>({
   );
 }
 
-const named = <T extends string>(names: readonly [T, string][]) =>
+const named = <T extends string | number>(names: readonly [T, string][]) =>
   names.map(([value, title]) => ({ value, title }));
 
 /** "Last 14 Nights", or "All Nights". */
@@ -473,6 +475,33 @@ export function EveningForm({
         </View>
       </Field>
 
+      <Field name="Alcohol" hint="drinks this evening">
+        <Choice
+          label="Alcohol, drinks this evening"
+          options={named(DRINK_COUNTS)}
+          value={entry?.alcoholDrinks ?? null}
+          onChange={(alcoholDrinks) =>
+            save({
+              alcoholDrinks,
+              // A time only means something when there was a drink.
+              ...(alcoholDrinks ? {} : { lastAlcohol: null }),
+            })
+          }
+        />
+      </Field>
+      {entry?.alcoholDrinks ? (
+        <Field name="Last drink" hint="optional">
+          <View style={{ flexDirection: "row", gap: 8 }}>
+            <TimeField
+              label="Last drink"
+              value={entry.lastAlcohol}
+              onChange={(lastAlcohol) => save({ lastAlcohol })}
+            />
+            <View style={{ flex: 1 }} />
+          </View>
+        </Field>
+      ) : null}
+
       <Field name="Screen-free wind-down" hint="15 to 20 minutes">
         <Choice
           label="Screen-free wind-down"
@@ -568,6 +597,12 @@ export function MorningForm({
   const [lightsOut, setLightsOut] = useState(entry?.lightsOut ?? lastLightsOut);
   const [wake, setWake] = useState(entry?.wake ?? wakeNow);
   const timed = lightsOut !== null && wake !== null;
+  const hours = sleepHours({
+    lightsOut,
+    wake,
+    sleptThrough: entry?.sleptThrough ?? null,
+    awakeMinutes: entry?.awakeMinutes ?? null,
+  });
   // The times shown are a starting guess until he changes or confirms them.
   const unsaved =
     timed && (entry?.lightsOut !== lightsOut || entry?.wake !== wake);
@@ -619,10 +654,9 @@ export function MorningForm({
             color: color.text,
           }}
         >
-          {timed
+          {timed && hours
             ? `${formatClock(lightsOut, true)} to ` +
-              `${formatClock(wake, true)}, ` +
-              formatHours(minutesSlept(lightsOut, wake))
+              `${formatClock(wake, true)}. ${hoursLine(hours)}`
             : "The hours show once both times are set."}
         </Text>
         {unsaved ? (
@@ -650,7 +684,13 @@ export function MorningForm({
               // The follow-ups only mean something when he woke.
               ...(sleptThrough === false
                 ? {}
-                : { wakeCount: null, wakeReasons: null, backToSleep: null }),
+                : {
+                    wakeCount: null,
+                    wakeReasons: null,
+                    backToSleep: null,
+                    awakeMinutes: null,
+                    wakeTimes: null,
+                  }),
             })
           }
         />
@@ -664,6 +704,24 @@ export function MorningForm({
               value={entry?.wakeCount ?? null}
               onChange={(wakeCount) => onSave({ wakeCount })}
               pill
+            />
+          </Field>
+          <Field name="Awake for about" hint="all together, optional">
+            <Choice
+              label="Awake for about"
+              options={named(AWAKE_SPANS)}
+              value={entry?.awakeMinutes ?? null}
+              onChange={(awakeMinutes) => onSave({ awakeMinutes })}
+              pill
+            />
+          </Field>
+          <Field name="Roughly when" hint="optional">
+            <SavedText
+              label="Roughly when you woke"
+              value={entry?.wakeTimes ?? ""}
+              onSave={(wakeTimes) => onSave({ wakeTimes: wakeTimes || null })}
+              placeholder="2am, 4:30"
+              maxLength={80}
             />
           </Field>
           <Field name="What woke you" hint="pick any">

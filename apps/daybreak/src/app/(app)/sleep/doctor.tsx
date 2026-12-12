@@ -201,7 +201,8 @@ function Loaded() {
           const parts: [string, string][] = [
             ["Lights out", row.lightsOut],
             ["Woke up", row.wake],
-            ["Hours", row.hours],
+            ["Hours asleep", row.hours],
+            ["Hours in bed", row.inBed],
             ["Sleep paralysis or intense dream", row.duringNight],
             ["Dreams", row.dreams],
             ["Night wakings", row.nightWakings],
@@ -210,6 +211,7 @@ function Loaded() {
             ["Afternoon energy", row.energy],
             ["Nap", row.nap],
             ["Last caffeine", row.caffeine],
+            ["Alcohol", row.alcohol],
             ["Wind-down", row.windDown],
             ["Supplements", row.supplements],
             ["Note", row.note],

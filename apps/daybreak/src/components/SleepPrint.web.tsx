@@ -49,7 +49,8 @@ const COLUMNS = [
   ["night", "Night"],
   ["lightsOut", "Lights out"],
   ["wake", "Woke up"],
-  ["hours", "Hours"],
+  ["inBed", "Hours in bed"],
+  ["hours", "Hours asleep"],
   ["duringNight", "Sleep paralysis or intense dream"],
   ["dreams", "Dreams"],
   ["nightWakings", "Night wakings"],
@@ -58,6 +59,7 @@ const COLUMNS = [
   ["energy", "Afternoon energy"],
   ["nap", "Nap"],
   ["caffeine", "Last caffeine"],
+  ["alcohol", "Alcohol"],
   ["windDown", "Wind-down"],
   ["supplements", "Supplements"],
   ["note", "Note"],
@@ -69,8 +71,9 @@ export function SleepPrint({ range, lines, notes, rows }: SleepPrintProps) {
       <style>{CSS}</style>
       <h1>Sleep log</h1>
       <p className="muted">
-        {range}. Each row is one night, from the evening into the morning. Blank
-        cells were not recorded.
+        {range}. Each row is one night, from the evening into the morning. Hours
+        asleep is hours in bed less the estimated time awake, where there is
+        one. Blank cells were not recorded.
       </p>
       <h2>Summary</h2>
       <table className="numbers">
