@@ -3,7 +3,6 @@ import {
   checkFilled,
   deviceTimeZone,
   dueCheck,
-  formatClock,
   formatNight,
   formatNightSpan,
   minutesIntoDay,
@@ -25,6 +24,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Glow } from "@/components/Glow";
 import { Icon } from "@/components/Icon";
+import { NightChart } from "@/components/NightChart";
 import { RoundButton } from "@/components/RoundButton";
 import {
   AfternoonForm,
@@ -332,70 +332,15 @@ export default function SleepLog() {
           <View style={{ marginVertical: 8 }}>
             <RangeSwitch value={range} onChange={setRange} />
           </View>
-          {nights.map((day) => {
-            const entry = sleep.entries[day];
-            const logged = nightLogged(entry);
-            const timed = entry?.lightsOut != null && entry.wake != null;
-            const row = sleepRow(day, entry);
-            const marks = [
-              timed
-                ? `${formatClock(entry.lightsOut!)} to ${formatClock(entry.wake!)}`
-                : logged
-                  ? "No times yet"
-                  : "Nothing logged",
-              row.hours.startsWith("about") ? `In bed ${row.inBed} hrs` : "",
-              entry?.sleptThrough === false ? "Woke in the night" : "",
-              row.duringNight === "None" ? "" : row.duringNight,
-              entry?.wakeState === "groggy" ? "Groggy" : "",
-              row.mood,
-              row.energy && `Energy ${row.energy.toLowerCase()}`,
-            ].filter(Boolean);
-            return (
-              <Pressable
-                key={day}
-                onPress={() => {
-                  show(day);
-                  scroll.current?.scrollTo({ y: 0, animated: true });
-                }}
-                accessibilityRole="button"
-                accessibilityLabel={`Open the Night of ${formatNightSpan(day)}`}
-                style={({ pressed }) => ({
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: 10,
-                  minHeight: 52,
-                  paddingVertical: 6,
-                  opacity: pressed ? 0.6 : 1,
-                })}
-              >
-                <View style={{ flex: 1 }}>
-                  <Text
-                    style={{
-                      fontFamily: font.medium,
-                      fontSize: 15,
-                      color: logged ? color.text : color.muted,
-                    }}
-                  >
-                    {formatNightSpan(day)}
-                  </Text>
-                  <Text style={{ ...mutedText, fontSize: 13 }}>
-                    {marks.join(" · ")}
-                  </Text>
-                </View>
-                {timed ? (
-                  <Text
-                    style={{
-                      fontFamily: font.semibold,
-                      fontSize: 16,
-                      color: accent(),
-                    }}
-                  >
-                    {row.hours} hrs
-                  </Text>
-                ) : null}
-              </Pressable>
-            );
-          })}
+          <NightChart
+            nights={nights}
+            entries={sleep.entries}
+            accent={accent()}
+            onOpen={(day) => {
+              show(day);
+              scroll.current?.scrollTo({ y: 0, animated: true });
+            }}
+          />
         </View>
       </ScrollView>
     </View>

@@ -19,6 +19,8 @@ import {
   sleepNumbers,
   sleepReportText,
   sleepRow,
+  nightBar,
+  nightMarks,
   timeFieldValue,
   type SleepEntry,
 } from "./sleep";
@@ -390,5 +392,69 @@ describe("time awake in the night", () => {
     const plain = Object.fromEntries(sleepNumberLines(sleepNumbers([whole])));
     expect(plain["Average sleep"]).toBe("8.0 hrs (shortest 8.0, longest 8.0)");
     expect(plain["Average in bed"]).toBeUndefined();
+  });
+});
+
+describe("the Night chart", () => {
+  it("marks a broken Night with no clear reason", () => {
+    expect(
+      nightMarks(
+        entry("2026-12-12", {
+          sleptThrough: false,
+          wakeReasons: ["bathroom", "none"],
+          sleepParalysis: true,
+          wakeState: "groggy",
+          mood: "anxious",
+          energy: "low",
+          alcoholDrinks: 2,
+        })
+      )
+    ).toEqual([
+      "woke",
+      "noClearReason",
+      "paralysis",
+      "groggy",
+      "anxious",
+      "energy-low",
+      "alcohol",
+    ]);
+  });
+
+  it("marks a Night slept through, and nothing for an empty one", () => {
+    expect(
+      nightMarks(
+        entry("2026-12-12", {
+          sleptThrough: true,
+          wakeState: "awake",
+          napped: true,
+          alcoholDrinks: 0,
+          windDown: true,
+        })
+      )
+    ).toEqual(["sleptThrough", "wideAwake", "nap", "windDown"]);
+    expect(nightMarks(entry("2026-12-12"))).toEqual([]);
+    expect(nightMarks(undefined)).toEqual([]);
+  });
+
+  it("places 10:00 pm to 6:00 am on an 8 pm to noon chart", () => {
+    expect(nightBar({ lightsOut: 22 * 60, wake: 6 * 60 })).toEqual({
+      start: 2 / 16,
+      end: 10 / 16,
+    });
+  });
+
+  it("places a lights out after midnight", () => {
+    expect(nightBar({ lightsOut: 60, wake: 7 * 60 })).toEqual({
+      start: 5 / 16,
+      end: 11 / 16,
+    });
+  });
+
+  it("clamps times outside the chart", () => {
+    expect(nightBar({ lightsOut: 19 * 60, wake: 13 * 60 })).toEqual({
+      start: 0,
+      end: 1,
+    });
+    expect(nightBar({ lightsOut: 22 * 60, wake: null })).toBeNull();
   });
 });

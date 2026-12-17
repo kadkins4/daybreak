@@ -732,3 +732,91 @@ export function sleepReportText(
   }
   return out.join("\n");
 }
+
+/** A mark on a Night in the list, shown as an icon. */
+export type NightMark =
+  | "sleptThrough"
+  | "woke"
+  | "noClearReason"
+  | "paralysis"
+  | "dream"
+  | "wideAwake"
+  | "groggy"
+  | WakeMood
+  | `energy-${Energy}`
+  | "nap"
+  | "alcohol"
+  | "windDown";
+
+/** Every mark, in the order shown, with its name for the key. */
+export const NIGHT_MARKS: readonly [NightMark, string][] = [
+  ["sleptThrough", "Slept through"],
+  ["woke", "Woke in the night"],
+  ["noClearReason", "Woke for no clear reason"],
+  ["paralysis", "Sleep paralysis"],
+  ["dream", "Intense dream"],
+  ["wideAwake", "Woke wide awake"],
+  ["groggy", "Woke groggy"],
+  ["refreshed", "Refreshed"],
+  ["fine", "Fine"],
+  ["frustrated", "Frustrated"],
+  ["anxious", "Anxious"],
+  ["energy-low", "Energy low"],
+  ["energy-usual", "Energy usual"],
+  ["energy-high", "Energy high"],
+  ["nap", "Nap"],
+  ["alcohol", "Alcohol"],
+  ["windDown", "Screen-free wind-down"],
+];
+
+/**
+ * The marks a Night has, in the order of NIGHT_MARKS. The night itself
+ * comes first, then how he woke, then the day, then the evening before.
+ */
+export function nightMarks(entry: SleepEntry | undefined): NightMark[] {
+  if (!entry) return [];
+  const has: Partial<Record<NightMark, boolean>> = {
+    sleptThrough: entry.sleptThrough === true,
+    woke: entry.sleptThrough === false,
+    noClearReason:
+      entry.sleptThrough === false &&
+      (entry.wakeReasons ?? []).includes("none"),
+    paralysis: entry.sleepParalysis === true,
+    dream: entry.intenseDream === true,
+    wideAwake: entry.wakeState === "awake",
+    groggy: entry.wakeState === "groggy",
+    nap: entry.napped === true,
+    alcohol: (entry.alcoholDrinks ?? 0) > 0,
+    windDown: entry.windDown === true,
+  };
+  if (entry.mood) has[entry.mood] = true;
+  if (entry.energy) has[`energy-${entry.energy}`] = true;
+  return NIGHT_MARKS.map(([mark]) => mark).filter((mark) => has[mark]);
+}
+
+/** The span of the Night chart: 8:00 pm to noon the next day. */
+export const NIGHT_CHART_START = 20 * 60;
+export const NIGHT_CHART_MINUTES = 16 * 60;
+
+/**
+ * Where a Night's bar sits on the chart, as fractions from 0 to 1: lights
+ * out to wake, clamped to 8:00 pm to noon. Null until both times are set.
+ */
+export function nightBar(
+  entry: Pick<SleepEntry, "lightsOut" | "wake"> | undefined
+): { start: number; end: number } | null {
+  if (entry?.lightsOut == null || entry.wake == null) return null;
+  const at = (minutes: number) =>
+    (((minutes - NIGHT_CHART_START) % 1440) + 1440) % 1440;
+  let from = at(entry.lightsOut);
+  // A lights out between noon and 8 pm is before the chart starts.
+  if (from > NIGHT_CHART_MINUTES) from -= 1440;
+  const clamp = (minutes: number) =>
+    Math.min(Math.max(minutes, 0), NIGHT_CHART_MINUTES);
+  const start = clamp(from);
+  const end = clamp(from + minutesSlept(entry.lightsOut, entry.wake));
+  return {
+    start: start / NIGHT_CHART_MINUTES,
+    end: end / NIGHT_CHART_MINUTES,
+  };
+}
