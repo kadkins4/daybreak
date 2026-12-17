@@ -49,3 +49,9 @@ After Kenny's second look. No Save button: each answer saves itself, and the two
 The Morning Check asks how long he was awake in the night, as a rough choice, and roughly when, in his words. Hours then show time in bed and time asleep, and the asleep figure says "about" everywhere. The Evening Check asks about alcohol: how many drinks and when the last one was. Both show on the Doctor View and in print.
 
 - **Done when:** a Night in bed 10:30 PM to 6:30 AM with an hour awake shows "In bed 8.0 hrs, asleep about 7.0 hrs", and the Doctor View counts the Nights with alcohol.
+
+### 9. Supplements through the day (done)
+
+Kenny takes supplements through the day, not only at bedtime. They move out of the Evening Check into their own card above it. The name field lists every supplement he has logged before, newest first, and picking one fills the name and the last amount. Names are written "Name (Brand)". Amounts stay free text ("1 pill", "5 g", "200 mg"). Yesterday's list is still copied forward.
+
+- **Done when:** tapping a new supplement's name shows "Creatine (Thorne)" from an earlier Night, and picking it fills "5 g".

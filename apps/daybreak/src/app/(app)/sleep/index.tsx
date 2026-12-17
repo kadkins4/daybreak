@@ -6,6 +6,7 @@ import {
   formatClock,
   formatNight,
   formatNightSpan,
+  knownSupplements,
   minutesIntoDay,
   nightForEvening,
   nightForMorning,
@@ -17,6 +18,7 @@ import {
   type SleepCheck,
   type SleepEntry,
   type SleepRange,
+  type Supplement,
 } from "@daybreak/core";
 import { useRouter } from "expo-router";
 import { useRef, useState, type ComponentRef } from "react";
@@ -31,6 +33,7 @@ import {
   EveningForm,
   MorningForm,
   RangeSwitch,
+  SupplementsForm,
   TextButton,
   mutedText,
   rangeTitle,
@@ -40,16 +43,23 @@ import { useSleep } from "@/lib/sleep";
 import { usePageTitle } from "@/lib/title";
 import { color, font, label, tile } from "@/lib/ui";
 
-const CHECKS: SleepCheck[] = ["evening", "morning", "afternoon"];
+/** The cards of a Night: supplements through the day, then the checks. */
+type Card = "supplements" | SleepCheck;
 
-const TITLES: Record<SleepCheck, string> = {
+const CARDS: Card[] = ["supplements", "evening", "morning", "afternoon"];
+
+const TITLES: Record<Card, string> = {
+  supplements: "Supplements",
   evening: "Evening Check",
   morning: "Morning Check",
   afternoon: "Afternoon Check",
 };
 
 /** When a check of a Night is filled: the evening is the day before. */
-function when(check: SleepCheck, night: DayKey): string {
+function when(check: Card, night: DayKey): string {
+  if (check === "supplements") {
+    return `${formatNight(addDays(night, -1))}, through the day`;
+  }
   if (check === "evening") {
     return `${formatNight(addDays(night, -1))}, before bed`;
   }
@@ -67,7 +77,6 @@ function summary(entry: SleepEntry | undefined, check: SleepCheck): string {
           row.caffeine && `Caffeine ${row.caffeine.toLowerCase()}`,
           row.alcohol && `Alcohol ${row.alcohol.toLowerCase()}`,
           `Wind-down ${row.windDown.toLowerCase()}`,
-          row.supplements,
         ]
       : check === "morning"
         ? [
@@ -89,6 +98,19 @@ function summary(entry: SleepEntry | undefined, check: SleepCheck): string {
             row.nap && `Nap ${row.nap.toLowerCase()}`,
           ];
   return parts.filter(Boolean).join(" · ");
+}
+
+/** What the closed Supplements card says. */
+function supplementSummary(
+  entry: SleepEntry | undefined,
+  last: Supplement[]
+): string {
+  if (entry?.supplements == null) {
+    return last.length > 0
+      ? `Same as last Night: ${last.map((item) => item.name).join(", ")}`
+      : "None logged";
+  }
+  return sleepRow(entry.day, entry).supplements || "None";
 }
 
 export default function SleepLog() {
@@ -242,10 +264,19 @@ export default function SleepLog() {
           ) : null}
         </View>
 
-        {(loading ? [] : CHECKS).map((check) => {
+        {(loading ? [] : CARDS).map((check) => {
           const key = `${check}|${night}`;
           const entry = sleep.entries[night];
-          const filled = checkFilled(entry, check);
+          const lastSupplements =
+            before(night, (earlier) => earlier.supplements) ?? [];
+          const filled =
+            check === "supplements"
+              ? (entry?.supplements?.length ?? 0) > 0
+              : checkFilled(entry, check);
+          const closed =
+            check === "supplements"
+              ? supplementSummary(entry, lastSupplements)
+              : summary(entry, check);
           const save = (patch: Parameters<typeof sleep.save>[1]) => {
             // Keep the card open: filling a check changes which one is due,
             // and the card must not close under him while he is answering.
@@ -258,7 +289,7 @@ export default function SleepLog() {
                 onPress={() => setOpen(open === key ? null : key)}
                 accessibilityRole="button"
                 accessibilityState={{ expanded: open === key }}
-                accessibilityLabel={`${TITLES[check]}. ${when(check, night)}. ${summary(entry, check)}`}
+                accessibilityLabel={`${TITLES[check]}. ${when(check, night)}. ${closed}`}
                 style={{
                   flexDirection: "row",
                   alignItems: "center",
@@ -277,7 +308,13 @@ export default function SleepLog() {
                   }}
                 >
                   <Icon
-                    name={filled ? "check" : "moon"}
+                    name={
+                      filled
+                        ? "check"
+                        : check === "supplements"
+                          ? "pill"
+                          : "moon"
+                    }
                     size={18}
                     color={filled ? color.accentInk : color.text}
                   />
@@ -294,7 +331,7 @@ export default function SleepLog() {
                   </Text>
                   <Text style={mutedText}>{when(check, night)}</Text>
                   {open === key ? null : (
-                    <Text style={mutedText}>{summary(entry, check)}</Text>
+                    <Text style={mutedText}>{closed}</Text>
                   )}
                 </View>
                 <Icon
@@ -303,14 +340,20 @@ export default function SleepLog() {
                   color={color.muted}
                 />
               </Pressable>
-              {open !== key ? null : check === "evening" ? (
+              {open !== key ? null : check === "supplements" ? (
+                <SupplementsForm
+                  key={key}
+                  entry={entry}
+                  onSave={save}
+                  lastSupplements={lastSupplements}
+                  known={knownSupplements(sleep.entries, night)}
+                />
+              ) : check === "evening" ? (
                 <EveningForm
                   key={key}
                   entry={entry}
                   onSave={save}
-                  lastSupplements={
-                    before(night, (earlier) => earlier.supplements) ?? []
-                  }
+                  lastSupplements={lastSupplements}
                 />
               ) : check === "morning" ? (
                 <MorningForm
