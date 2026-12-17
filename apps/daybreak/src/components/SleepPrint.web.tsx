@@ -55,13 +55,13 @@ const COLUMNS = [
   ["dreams", "Dreams"],
   ["nightWakings", "Night wakings"],
   ["wakeState", "Wake-up state"],
-  ["mood", "Mood on waking"],
   ["energy", "Afternoon energy"],
   ["nap", "Nap"],
   ["caffeine", "Last caffeine"],
   ["alcohol", "Alcohol"],
   ["windDown", "Wind-down"],
   ["supplements", "Supplements"],
+  ["dayNote", "About the day"],
   ["note", "Note"],
 ] as const;
 

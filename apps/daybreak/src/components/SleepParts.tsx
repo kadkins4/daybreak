@@ -4,16 +4,19 @@ import {
   ENERGY_LEVELS,
   SLEEP_RANGES,
   WAKE_COUNTS,
-  WAKE_MOODS,
   WAKE_REASONS,
   formatClock,
   hoursLine,
+  nearestQuarter,
+  matchSupplements,
   sleepHours,
   parseTimeField,
   timeFieldValue,
+  TIME_STEP_MINUTES,
   type SleepEntry,
   type SleepPatch,
   type SleepRange,
+  type KnownSupplement,
   type Supplement,
   type WakeReason,
 } from "@daybreak/core";
@@ -263,19 +266,39 @@ const YES_NO = [
   { value: false, title: "No" },
 ] as const;
 
-// An iPhone centers the time inside the field and pads it. Keep it left and
-// tight, like every other field.
-if (Platform.OS === "web" && typeof document !== "undefined") {
-  const style = document.createElement("style");
-  style.textContent =
-    'input[type="time"]::-webkit-date-and-time-value{text-align:left;margin:0}' +
-    'input[type="time"]::-webkit-datetime-edit{padding:0}';
-  document.head.appendChild(style);
-}
+const HOURS = Array.from({ length: 24 }, (_, hour) => ({
+  value: String(hour),
+  title: `${hour % 12 || 12} ${hour < 12 ? "AM" : "PM"}`,
+}));
+const QUARTERS = Array.from({ length: 60 / TIME_STEP_MINUTES }, (_, at) => ({
+  value: String(at * TIME_STEP_MINUTES),
+  title: `:${String(at * TIME_STEP_MINUTES).padStart(2, "0")}`,
+}));
+
+const pickerStyle = {
+  ...input,
+  paddingTop: 0,
+  paddingBottom: 0,
+  paddingLeft: 12,
+  paddingRight: 12,
+  borderStyle: "solid",
+  boxSizing: "border-box",
+  height: 48,
+  minHeight: 48,
+  minWidth: 0,
+  margin: 0,
+  colorScheme: "dark",
+  fontFamily: "Inter_400Regular, system-ui, sans-serif",
+  appearance: "none",
+  WebkitAppearance: "none",
+} as const;
 
 /**
- * A clock time. On the web this is the browser's own time field, which on a
- * phone opens the wheel picker. Elsewhere it is typed as 24 hour "22:30".
+ * A clock time in quarter hours. On the web it is two pickers, the hour and
+ * then :00, :15, :30 or :45, which on a phone open short wheels instead of
+ * sixty minutes. Elsewhere it is typed as 24 hour "22:30" and rounded. A time
+ * saved to the minute before shows at its nearest quarter hour, and stays as
+ * saved until it is changed.
  */
 function TimeField({
   label,
@@ -288,37 +311,68 @@ function TimeField({
 }) {
   const [typed, setTyped] = useState(timeFieldValue(value));
   if (Platform.OS === "web") {
-    // The box holds the height. An iPhone draws an empty time field with no
-    // height of its own, so the field fills the box instead of sizing itself.
-    return (
-      <View style={{ flex: 1, minWidth: 0, height: 48 }}>
-        {createElement("input", {
-          type: "time",
-          "aria-label": label,
-          value: timeFieldValue(value),
+    const shown = value === null ? null : nearestQuarter(value);
+    const hour = shown === null ? null : Math.floor(shown / 60);
+    const quarter = shown === null ? 0 : shown % 60;
+    const picker = (
+      name: string,
+      selected: string,
+      options: { value: string; title: string }[],
+      onPick: (picked: string) => void,
+      flex: number,
+      disabled = false
+    ) =>
+      createElement(
+        "select",
+        {
+          "aria-label": name,
+          value: selected,
+          disabled,
           onChange: (event: { target: { value: string } }) =>
-            onChange(parseTimeField(event.target.value)),
+            onPick(event.target.value),
           style: {
-            ...input,
-            // Flex centering and a line as tall as the field both put the
-            // time in the middle. An iPhone otherwise draws it at the top.
-            display: "flex",
-            alignItems: "center",
-            lineHeight: "46px",
-            padding: "0 14px",
-            borderStyle: "solid",
-            boxSizing: "border-box",
+            ...pickerStyle,
+            flex,
             width: "100%",
-            height: 48,
-            minHeight: 48,
-            margin: 0,
-            textAlign: "left",
-            colorScheme: "dark",
-            fontFamily: "Inter_400Regular, system-ui, sans-serif",
-            appearance: "none",
-            WebkitAppearance: "none",
+            opacity: disabled ? 0.5 : 1,
           },
-        })}
+        },
+        options.map((option) =>
+          createElement(
+            "option",
+            { key: option.value, value: option.value },
+            option.title
+          )
+        )
+      );
+    return (
+      <View
+        style={{
+          flex: 1,
+          minWidth: 0,
+          height: 48,
+          flexDirection: "row",
+          gap: 6,
+        }}
+      >
+        {picker(
+          `${label} hour`,
+          hour === null ? "" : String(hour),
+          [{ value: "", title: "--" }, ...HOURS],
+          (picked) =>
+            onChange(picked === "" ? null : Number(picked) * 60 + quarter),
+          3
+        )}
+        {picker(
+          `${label} minutes`,
+          String(quarter),
+          QUARTERS,
+          (picked) => {
+            if (hour !== null) onChange(hour * 60 + Number(picked));
+          },
+          2,
+          hour === null
+        )}
       </View>
     );
   }
@@ -328,7 +382,8 @@ function TimeField({
       value={typed}
       onChangeText={(text) => {
         setTyped(text);
-        onChange(parseTimeField(text));
+        const minutes = parseTimeField(text);
+        onChange(minutes === null ? null : nearestQuarter(minutes));
       }}
       placeholder="22:30"
       placeholderTextColor={PLACEHOLDER}
@@ -416,33 +471,21 @@ const tidy = (list: Supplement[]) =>
     }))
     .filter((item) => item.name);
 
-/** Before bed: caffeine, wind-down and supplements. */
+/** Before bed: caffeine, alcohol, wind-down and the day. */
 export function EveningForm({
   entry,
   onSave,
   lastSupplements,
 }: FormProps & { lastSupplements: Supplement[] }) {
+  // The Supplements list starts as a copy of the last Night's. The first
+  // answer of this check keeps that copy too, so an unchanged routine needs
+  // no typing even when the Supplements card is never opened.
   const copied = entry?.supplements == null;
-  const [supplements, setSupplements] = useState<Supplement[]>(
-    entry?.supplements ?? lastSupplements
-  );
-
-  // The list starts as a copy of the last Night's. The first answer of the
-  // check keeps that copy, so an unchanged routine needs no typing.
   const save = (patch: SleepPatch) =>
     onSave(
       copied && !("supplements" in patch) && lastSupplements.length > 0
-        ? { ...patch, supplements: tidy(supplements) }
+        ? { ...patch, supplements: tidy(lastSupplements) }
         : patch
-    );
-
-  const keep = (list: Supplement[]) => {
-    setSupplements(list);
-    onSave({ supplements: tidy(list) });
-  };
-  const change = (index: number, patch: Partial<Supplement>) =>
-    supplements.map((item, at) =>
-      at === index ? { ...item, ...patch } : item
     );
 
   return (
@@ -490,7 +533,7 @@ export function EveningForm({
         />
       </Field>
       {entry?.alcoholDrinks ? (
-        <Field name="Last drink" hint="optional">
+        <Field name="Last drink">
           <View style={{ flexDirection: "row", gap: 8 }}>
             <TimeField
               label="Last drink"
@@ -511,78 +554,241 @@ export function EveningForm({
         />
       </Field>
 
-      <Field name="Supplements" hint="name, dose and time">
-        <View style={{ gap: 12 }}>
-          {supplements.map((item, index) => (
-            <View key={index} style={{ gap: 8 }}>
-              <View style={{ flexDirection: "row", gap: 8 }}>
-                <TextInput
-                  aria-label={`Supplement ${index + 1} name`}
-                  value={item.name}
-                  onChangeText={(name) =>
-                    setSupplements(change(index, { name }))
-                  }
-                  onBlur={() => keep(supplements)}
-                  placeholder="L-theanine"
-                  placeholderTextColor={PLACEHOLDER}
-                  style={[input, { flex: 1, minWidth: 0 }]}
-                />
-                <Pressable
-                  onPress={() =>
-                    keep(supplements.filter((_, at) => at !== index))
-                  }
-                  accessibilityRole="button"
-                  accessibilityLabel={`Remove supplement ${index + 1}`}
-                  style={{
-                    width: 48,
-                    height: 48,
-                    borderRadius: 14,
-                    alignItems: "center",
-                    justifyContent: "center",
-                    backgroundColor: color.chip,
-                  }}
-                >
-                  <Icon name="close" size={18} color={color.text} />
-                </Pressable>
-              </View>
-              <View style={{ flexDirection: "row", gap: 8 }}>
-                <TextInput
-                  aria-label={`Supplement ${index + 1} dose`}
-                  value={item.dose}
-                  onChangeText={(dose) =>
-                    setSupplements(change(index, { dose }))
-                  }
-                  onBlur={() => keep(supplements)}
-                  placeholder="200 mg"
-                  placeholderTextColor={PLACEHOLDER}
-                  style={[input, { flex: 1, minWidth: 0 }]}
-                />
-                <TimeField
-                  label={`Supplement ${index + 1} time`}
-                  value={item.minutes}
-                  onChange={(minutes) => keep(change(index, { minutes }))}
-                />
-              </View>
-            </View>
-          ))}
-          <View style={{ flexDirection: "row" }}>
-            <TextButton
-              title="Add a supplement"
-              onPress={() =>
-                setSupplements((list) => [
-                  ...list,
-                  { name: "", dose: "", minutes: null },
-                ])
-              }
-            />
-          </View>
-        </View>
+      <Field name="About the day">
+        <SavedText
+          label="About the day"
+          value={entry?.dayNote ?? ""}
+          onSave={(dayNote) => save({ dayNote: dayNote || null })}
+          placeholder="A long shift, a stressful day, travel"
+          maxLength={500}
+          multiline
+        />
       </Field>
     </View>
   );
 }
 
-/** On waking: the two times, night wakings, the night's marks, and mood. */
+/** A name field that lists the supplements he has taken before. */
+function SupplementName({
+  label,
+  value,
+  known,
+  autoFocus,
+  onChange,
+  onPick,
+  onDone,
+}: {
+  label: string;
+  value: string;
+  known: KnownSupplement[];
+  autoFocus?: boolean;
+  onChange: (name: string) => void;
+  onPick: (item: KnownSupplement) => void;
+  onDone: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const picking = useRef(false);
+  const exact = value.trim().toLowerCase();
+  const matches = matchSupplements(known, value)
+    .filter((item) => item.name.toLowerCase() !== exact)
+    .slice(0, 6);
+
+  return (
+    <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
+      <TextInput
+        aria-label={label}
+        value={value}
+        autoFocus={autoFocus}
+        autoCapitalize="words"
+        onChangeText={onChange}
+        onFocus={() => setOpen(true)}
+        onBlur={() => {
+          onDone();
+          // A tap on a suggestion blurs the field first on the web, so the
+          // list waits a moment before it goes away.
+          setTimeout(() => {
+            if (!picking.current) setOpen(false);
+          }, 250);
+        }}
+        placeholder="Name (Brand)"
+        placeholderTextColor={PLACEHOLDER}
+        style={input}
+      />
+      {open && matches.length > 0 ? (
+        <View
+          accessibilityRole="list"
+          style={{
+            borderRadius: 14,
+            borderWidth: 1,
+            borderColor: color.border,
+            backgroundColor: color.chip,
+            overflow: "hidden",
+          }}
+        >
+          {matches.map((item) => (
+            <Pressable
+              key={item.name}
+              onPressIn={() => (picking.current = true)}
+              onPress={() => {
+                picking.current = false;
+                setOpen(false);
+                onPick(item);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={`${item.name}${item.dose ? `, ${item.dose}` : ""}`}
+              style={({ pressed }) => ({
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 8,
+                minHeight: 44,
+                paddingHorizontal: 14,
+                opacity: pressed ? 0.6 : 1,
+              })}
+            >
+              <Text
+                numberOfLines={1}
+                style={{
+                  flex: 1,
+                  fontFamily: font.regular,
+                  fontSize: 15,
+                  color: color.text,
+                }}
+              >
+                {item.name}
+              </Text>
+              {item.dose ? (
+                <Text style={{ ...mutedText, fontSize: 13 }}>{item.dose}</Text>
+              ) : null}
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * Supplements taken through the day before this Night's sleep. The list
+ * starts as a copy of the last Night's, and any change keeps the copy.
+ */
+export function SupplementsForm({
+  entry,
+  onSave,
+  lastSupplements,
+  known,
+}: FormProps & {
+  lastSupplements: Supplement[];
+  /** Every supplement taken before this Night, with its last dose. */
+  known: KnownSupplement[];
+}) {
+  const [supplements, setSupplements] = useState<Supplement[]>(
+    entry?.supplements ?? lastSupplements
+  );
+  // The row just added, so its name field can take the cursor.
+  const [fresh, setFresh] = useState<number | null>(null);
+
+  const keep = (list: Supplement[]) => {
+    setSupplements(list);
+    onSave({ supplements: tidy(list) });
+  };
+  const change = (index: number, patch: Partial<Supplement>) =>
+    supplements.map((item, at) =>
+      at === index ? { ...item, ...patch } : item
+    );
+  const lastDose = (name: string) =>
+    known.find((item) => item.name.toLowerCase() === name.trim().toLowerCase())
+      ?.dose ?? "";
+  // Names already on this Night are not offered again.
+  const offered = known.filter(
+    (item) =>
+      !supplements.some(
+        (taken) => taken.name.trim().toLowerCase() === item.name.toLowerCase()
+      )
+  );
+
+  return (
+    <View style={{ gap: 12 }}>
+      {supplements.length === 0 ? (
+        <Text style={mutedText}>None yet.</Text>
+      ) : null}
+      {supplements.map((item, index) => (
+        <View key={index} style={{ gap: 8 }}>
+          <View style={{ flexDirection: "row", gap: 8 }}>
+            <SupplementName
+              label={`Supplement ${index + 1} name`}
+              value={item.name}
+              known={offered}
+              autoFocus={fresh === index}
+              onChange={(name) => setSupplements(change(index, { name }))}
+              onPick={(picked) =>
+                keep(
+                  change(index, {
+                    name: picked.name,
+                    dose: picked.dose || item.dose,
+                  })
+                )
+              }
+              onDone={() =>
+                // A name typed in full that he has taken before brings its
+                // last dose, when no dose is set yet.
+                keep(
+                  item.dose.trim()
+                    ? supplements
+                    : change(index, { dose: lastDose(item.name) })
+                )
+              }
+            />
+            <Pressable
+              onPress={() => keep(supplements.filter((_, at) => at !== index))}
+              accessibilityRole="button"
+              accessibilityLabel={`Remove supplement ${index + 1}`}
+              style={{
+                width: 48,
+                height: 48,
+                borderRadius: 14,
+                alignItems: "center",
+                justifyContent: "center",
+                backgroundColor: color.chip,
+              }}
+            >
+              <Icon name="close" size={18} color={color.text} />
+            </Pressable>
+          </View>
+          <View style={{ flexDirection: "row", gap: 8 }}>
+            <TextInput
+              aria-label={`Supplement ${index + 1} amount`}
+              value={item.dose}
+              onChangeText={(dose) => setSupplements(change(index, { dose }))}
+              onBlur={() => keep(supplements)}
+              placeholder="1 pill, 5 g, 200 mg"
+              placeholderTextColor={PLACEHOLDER}
+              style={[input, { flex: 1, minWidth: 0 }]}
+            />
+            <TimeField
+              label={`Supplement ${index + 1} time`}
+              value={item.minutes}
+              onChange={(minutes) => keep(change(index, { minutes }))}
+            />
+          </View>
+        </View>
+      ))}
+      <View style={{ flexDirection: "row" }}>
+        <TextButton
+          title="Add a supplement"
+          onPress={() => {
+            setFresh(supplements.length);
+            setSupplements((list) => [
+              ...list,
+              { name: "", dose: "", minutes: null },
+            ]);
+          }}
+        />
+      </View>
+    </View>
+  );
+}
+
+/** On waking: the two times, night wakings, the night's marks, and a note. */
 export function MorningForm({
   entry,
   onSave,
@@ -594,8 +800,13 @@ export function MorningForm({
   /** The time now, when this is today's Night. */
   wakeNow: number | null;
 }) {
-  const [lightsOut, setLightsOut] = useState(entry?.lightsOut ?? lastLightsOut);
-  const [wake, setWake] = useState(entry?.wake ?? wakeNow);
+  // A starting guess sits on a quarter hour, like everything he picks.
+  const guess = (minutes: number | null) =>
+    minutes === null ? null : nearestQuarter(minutes);
+  const [lightsOut, setLightsOut] = useState(
+    entry?.lightsOut ?? guess(lastLightsOut)
+  );
+  const [wake, setWake] = useState(entry?.wake ?? guess(wakeNow));
   const timed = lightsOut !== null && wake !== null;
   const hours = sleepHours({
     lightsOut,
@@ -697,7 +908,7 @@ export function MorningForm({
       </Field>
       {woke ? (
         <>
-          <Field name="How often you woke" hint="optional">
+          <Field name="How often you woke">
             <Choice
               label="How often you woke"
               options={named(WAKE_COUNTS)}
@@ -706,7 +917,7 @@ export function MorningForm({
               pill
             />
           </Field>
-          <Field name="Awake for about" hint="all together, optional">
+          <Field name="Awake for about" hint="all together">
             <Choice
               label="Awake for about"
               options={named(AWAKE_SPANS)}
@@ -715,7 +926,7 @@ export function MorningForm({
               pill
             />
           </Field>
-          <Field name="Roughly when" hint="optional">
+          <Field name="Roughly when">
             <SavedText
               label="Roughly when you woke"
               value={entry?.wakeTimes ?? ""}
@@ -724,7 +935,7 @@ export function MorningForm({
               maxLength={80}
             />
           </Field>
-          <Field name="What woke you" hint="pick any">
+          <Field name="What woke you">
             <MultiChoice<WakeReason>
               label="What woke you"
               options={named(WAKE_REASONS)}
@@ -751,7 +962,7 @@ export function MorningForm({
         </>
       ) : null}
 
-      <Field name="During the night" hint="pick any">
+      <Field name="During the night">
         <MultiChoice
           label="During the night"
           options={[
@@ -777,7 +988,7 @@ export function MorningForm({
         />
       </Field>
 
-      <Field name="Dreams you remember" hint="optional">
+      <Field name="Dreams you remember">
         <SavedText
           label="Dreams you remember"
           value={entry?.dreams ?? ""}
@@ -800,19 +1011,9 @@ export function MorningForm({
         />
       </Field>
 
-      <Field name="Mood on waking">
-        <Choice
-          label="Mood on waking"
-          options={named(WAKE_MOODS)}
-          value={entry?.mood ?? null}
-          onChange={(mood) => onSave({ mood })}
-          pill
-        />
-      </Field>
-
-      <Field name="Note" hint="optional">
+      <Field name="Note about the night">
         <SavedText
-          label="Note"
+          label="Note about the night"
           value={entry?.note ?? ""}
           onSave={(note) => onSave({ note: note || null })}
           placeholder="Anything else about this Night"
@@ -852,7 +1053,7 @@ export function AfternoonForm({ entry, onSave }: FormProps) {
         />
       </Field>
       {entry?.napped ? (
-        <Field name="About how long" hint="minutes, optional">
+        <Field name="About how long" hint="minutes">
           <SavedText
             label="Nap minutes"
             value={entry.napMinutes ? String(entry.napMinutes) : ""}

@@ -27,16 +27,13 @@ export const MARK_ICONS: Record<NightMark, string> = {
   dream: "🌀",
   wideAwake: "☀️",
   groggy: "🥱",
-  refreshed: "😊",
-  fine: "🙂",
-  frustrated: "😤",
-  anxious: "😟",
   "energy-low": "🪫",
   "energy-usual": "🔋",
   "energy-high": "⚡",
   nap: "💤",
   alcohol: "🍺",
   windDown: "📵",
+  dayNote: "📝",
 };
 
 const MARK_NAMES = Object.fromEntries(NIGHT_MARKS) as Record<NightMark, string>;

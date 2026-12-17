@@ -35,12 +35,6 @@ export const WAKE_REASONS: readonly [WakeReason, string][] = [
   ["none", "No clear reason"],
   ["other", "Other"],
 ];
-export const WAKE_MOODS: readonly [WakeMood, string][] = [
-  ["refreshed", "Refreshed"],
-  ["fine", "Fine"],
-  ["frustrated", "Frustrated"],
-  ["anxious", "Anxious"],
-];
 
 /**
  * How long he was awake in the night, all wakings together, as a rough
@@ -84,6 +78,11 @@ export interface SleepEntry {
   /** Drinks that evening: 0 to 3, where 3 means three or more. */
   alcoholDrinks: number | null;
   lastAlcohol: number | null;
+  /**
+   * Anything about the day before this Night, in his words, e.g. "13-hour
+   * shift, stressed all day". It marks a Night as an unusual one.
+   */
+  dayNote: string | null;
   /** No longer asked. Kept so Nights that have it still load. */
   position: SleepPosition | null;
   // Morning Check
@@ -107,6 +106,7 @@ export interface SleepEntry {
   awakeMinutes: number | null;
   /** Roughly when he woke, in his words, e.g. "2am, 4:30". */
   wakeTimes: string | null;
+  /** Mood on waking. No longer asked: wake-up state covers it. */
   mood: WakeMood | null;
   // Afternoon Check
   /** The first form of the question, 1 to 5. No longer asked. */
@@ -114,6 +114,7 @@ export interface SleepEntry {
   energy: Energy | null;
   napped: boolean | null;
   napMinutes: number | null;
+  /** Anything else about the Night itself, asked in the Morning Check. */
   note: string | null;
 }
 
@@ -129,6 +130,7 @@ export function emptySleepEntry(day: DayKey): SleepEntry {
     supplements: null,
     alcoholDrinks: null,
     lastAlcohol: null,
+    dayNote: null,
     position: null,
     lightsOut: null,
     wake: null,
@@ -235,6 +237,57 @@ export function sleepLine(entry: SleepEntry | undefined): string | null {
       ? `asleep about ${formatHours(hours.asleep)}`
       : formatHours(hours.inBed))
   );
+}
+
+/** A supplement he has taken before and the dose he took it at last. */
+export interface KnownSupplement {
+  name: string;
+  dose: string;
+}
+
+/**
+ * Every supplement in the Sleep Log, newest first, each with its last dose.
+ * Names match without regard to case or spacing, and the newest spelling
+ * wins. Nights on or after `until`, when given, are left out, so a Night's
+ * own list does not count as its history.
+ */
+export function knownSupplements(
+  entries: Readonly<Record<DayKey, SleepEntry>>,
+  until?: DayKey
+): KnownSupplement[] {
+  const seen = new Map<string, KnownSupplement>();
+  const days = Object.keys(entries).sort().reverse();
+  for (const day of days) {
+    if (until !== undefined && day >= until) continue;
+    for (const item of entries[day].supplements ?? []) {
+      const name = item.name.trim().replace(/\s+/g, " ");
+      if (!name) continue;
+      const key = name.toLowerCase();
+      if (!seen.has(key)) seen.set(key, { name, dose: item.dose.trim() });
+      else if (!seen.get(key)!.dose && item.dose.trim()) {
+        seen.get(key)!.dose = item.dose.trim();
+      }
+    }
+  }
+  return [...seen.values()];
+}
+
+/** Known supplements whose name holds what he has typed, best match first. */
+export function matchSupplements(
+  known: readonly KnownSupplement[],
+  typed: string
+): KnownSupplement[] {
+  const query = typed.trim().toLowerCase();
+  if (!query) return [...known];
+  const starts = known.filter((item) =>
+    item.name.toLowerCase().startsWith(query)
+  );
+  const holds = known.filter(
+    (item) =>
+      !item.name.toLowerCase().startsWith(query) &&
+      item.name.toLowerCase().includes(query)
+  );
+  return [...starts, ...holds];
 }
 
 /** True once a check's main field is set. */
@@ -350,6 +403,19 @@ export function formatNightSpan(day: DayKey, locale = "en-US"): string {
   return `${formatNight(addDays(day, -1), locale)} into ${formatNight(day, locale)}`;
 }
 
+/** Sleep Log times move in quarter hours: 11:00, 11:15, 11:30, 11:45. */
+export const TIME_STEP_MINUTES = 15;
+
+/**
+ * Minutes since midnight rounded to the nearest quarter hour, wrapping past
+ * midnight, e.g. 23:53 becomes 0:00. Older times saved to the minute show
+ * this way in the time fields.
+ */
+export function nearestQuarter(minutes: number): number {
+  const step = TIME_STEP_MINUTES;
+  return (Math.round(minutes / step) * step) % 1440;
+}
+
 /** "22:30" from a time field as minutes since midnight, or null. */
 export function parseTimeField(value: string): number | null {
   const match = /^(\d{1,2}):(\d{2})/.exec(value.trim());
@@ -404,8 +470,8 @@ export interface SleepNumbers {
   backToSleep: Tally;
   /** How many Nights each reason for waking was marked. */
   wakeReasons: Record<WakeReason, number>;
-  /** How many Nights each mood was picked. */
-  moods: Record<WakeMood, number>;
+  /** How many Nights have a note about the day. */
+  dayNotes: number;
 }
 
 const mean = (values: number[]) =>
@@ -447,12 +513,6 @@ export function sleepNumbers(entries: readonly SleepEntry[]): SleepNumbers {
       woke.filter((entry) => entry.wakeReasons?.includes(reason)).length,
     ])
   ) as Record<WakeReason, number>;
-  const moods = Object.fromEntries(
-    WAKE_MOODS.map(([mood]) => [
-      mood,
-      logged.filter((entry) => entry.mood === mood).length,
-    ])
-  ) as Record<WakeMood, number>;
   const averageSlept = mean(slept);
   return {
     nights: logged.length,
@@ -486,7 +546,7 @@ export function sleepNumbers(entries: readonly SleepEntry[]): SleepNumbers {
     sleptThrough: tally(logged.map((entry) => entry.sleptThrough)),
     backToSleep: tally(woke.map((entry) => entry.backToSleep)),
     wakeReasons,
-    moods,
+    dayNotes: logged.filter((entry) => entry.dayNote?.trim()).length,
   };
 }
 
@@ -566,7 +626,8 @@ export interface SleepRow {
   windDown: string;
   supplements: string;
   nightWakings: string;
-  mood: string;
+  /** His note about the day before the Night. */
+  dayNote: string;
   note: string;
 }
 
@@ -615,7 +676,7 @@ export function sleepRow(day: DayKey, entry: SleepEntry | undefined): SleepRow {
       )
       .join("; "),
     nightWakings: nightWakings(e),
-    mood: nameOf(WAKE_MOODS, e.mood),
+    dayNote: e.dayNote ?? "",
     note: e.note ?? "",
   };
 }
@@ -679,11 +740,14 @@ export function sleepNumberLines(numbers: SleepNumbers): [string, string][] {
         ? ""
         : `${numbers.backToSleep.yes} of ${numbers.backToSleep.answered} nights woken`,
     ],
-    ["Mood on waking", counted(WAKE_MOODS, numbers.moods)],
     ["Afternoon energy", counted(ENERGY_LEVELS, numbers.energy)],
     ["Napped", of(numbers.napped)],
     ["Alcohol in the evening", of(numbers.alcohol)],
     ["Screen-free wind-down", of(numbers.windDown)],
+    [
+      "Nights with a note about the day",
+      numbers.dayNotes === 0 ? "" : String(numbers.dayNotes),
+    ],
   ];
   return lines.filter(([, value]) => value !== "");
 }
@@ -713,13 +777,13 @@ export function sleepReportText(
       ["Dreams", row.dreams],
       ["Wake-up state", row.wakeState],
       ["Night wakings", row.nightWakings],
-      ["Mood on waking", row.mood],
       ["Afternoon energy", row.energy],
       ["Nap", row.nap],
       ["Last caffeine", row.caffeine],
       ["Alcohol", row.alcohol],
       ["Wind-down", row.windDown],
       ["Supplements", row.supplements],
+      ["About the day", row.dayNote],
       ["Note", row.note],
     ];
     out.push(
@@ -742,11 +806,11 @@ export type NightMark =
   | "dream"
   | "wideAwake"
   | "groggy"
-  | WakeMood
   | `energy-${Energy}`
   | "nap"
   | "alcohol"
-  | "windDown";
+  | "windDown"
+  | "dayNote";
 
 /** Every mark, in the order shown, with its name for the key. */
 export const NIGHT_MARKS: readonly [NightMark, string][] = [
@@ -757,16 +821,13 @@ export const NIGHT_MARKS: readonly [NightMark, string][] = [
   ["dream", "Intense dream"],
   ["wideAwake", "Woke wide awake"],
   ["groggy", "Woke groggy"],
-  ["refreshed", "Refreshed"],
-  ["fine", "Fine"],
-  ["frustrated", "Frustrated"],
-  ["anxious", "Anxious"],
   ["energy-low", "Energy low"],
   ["energy-usual", "Energy usual"],
   ["energy-high", "Energy high"],
   ["nap", "Nap"],
   ["alcohol", "Alcohol"],
   ["windDown", "Screen-free wind-down"],
+  ["dayNote", "Day Note"],
 ];
 
 /**
@@ -788,8 +849,8 @@ export function nightMarks(entry: SleepEntry | undefined): NightMark[] {
     nap: entry.napped === true,
     alcohol: (entry.alcoholDrinks ?? 0) > 0,
     windDown: entry.windDown === true,
+    dayNote: Boolean(entry.dayNote?.trim()),
   };
-  if (entry.mood) has[entry.mood] = true;
   if (entry.energy) has[`energy-${entry.energy}`] = true;
   return NIGHT_MARKS.map(([mark]) => mark).filter((mark) => has[mark]);
 }

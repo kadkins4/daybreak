@@ -30,6 +30,7 @@ const COLUMNS: Record<Field, string> = {
   supplements: "supplements",
   alcoholDrinks: "alcohol_drinks",
   lastAlcohol: "last_alcohol",
+  dayNote: "day_note",
   position: "position",
   lightsOut: "lights_out",
   wake: "wake",

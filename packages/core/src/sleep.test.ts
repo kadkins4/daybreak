@@ -7,11 +7,14 @@ import {
   formatHours,
   formatNight,
   hoursLine,
+  knownSupplements,
+  matchSupplements,
   lastNights,
   minutesSlept,
   nightsInRange,
   nightForEvening,
   nightForMorning,
+  nearestQuarter,
   parseTimeField,
   sleepHours,
   sleepLine,
@@ -164,6 +167,15 @@ describe("time fields", () => {
     expect(timeFieldValue(245)).toBe("04:05");
     expect(timeFieldValue(null)).toBe("");
   });
+
+  it("rounds to the nearest quarter hour", () => {
+    expect(nearestQuarter(1350)).toBe(1350);
+    expect(nearestQuarter(1357)).toBe(1350);
+    expect(nearestQuarter(1358)).toBe(1365);
+    expect(nearestQuarter(245)).toBe(240);
+    // 11:53 PM rounds forward to midnight, not to 24:00.
+    expect(nearestQuarter(1433)).toBe(0);
+  });
 });
 
 describe("the Doctor View", () => {
@@ -183,7 +195,9 @@ describe("the Doctor View", () => {
       wakeCount: "few",
       wakeReasons: ["none", "paralysis"],
       backToSleep: false,
+      // Mood is no longer asked, but Nights that have one still load.
       mood: "frustrated",
+      dayNote: "13-hour shift, stressed all day",
     }),
     entry("2026-11-28", {
       windDown: false,
@@ -194,6 +208,7 @@ describe("the Doctor View", () => {
       noCaffeine: true,
       sleptThrough: true,
       mood: "fine",
+      dayNote: "  ",
     }),
     entry("2026-11-27"),
   ];
@@ -243,12 +258,14 @@ describe("the Doctor View", () => {
       paralysis: 1,
       noise: 0,
     });
-    expect(numbers.moods).toMatchObject({ frustrated: 1, fine: 1, anxious: 0 });
+    // A blank note does not count.
+    expect(numbers.dayNotes).toBe(1);
     const lines = Object.fromEntries(sleepNumberLines(numbers));
     expect(lines["Reasons for waking in the night"]).toBe(
       "Sleep paralysis 1, No clear reason 1"
     );
-    expect(lines["Mood on waking"]).toBe("Fine 1, Frustrated 1");
+    expect(lines["Mood on waking"]).toBeUndefined();
+    expect(lines["Nights with a note about the day"]).toBe("1");
   });
 
   it("gives nulls when nothing is logged", () => {
@@ -272,7 +289,7 @@ describe("the Doctor View", () => {
       supplements: "L-theanine 200 mg at 10:00 PM",
       nightWakings:
         "Woke a few times. Sleep paralysis, No clear reason. Back to sleep easily: no",
-      mood: "Frustrated",
+      dayNote: "13-hour shift, stressed all day",
     });
     expect(sleepRow("2026-11-28", nights[1]).caffeine).toBe("None");
     expect(sleepRow("2026-11-27", undefined).hours).toBe("");
@@ -293,6 +310,8 @@ describe("the Doctor View", () => {
     expect(text).toContain("Ask about a sleep study.");
     expect(text).toContain("Sat 11/28 into Sun 11/29");
     expect(text).not.toContain("into Fri 11/27");
+    expect(text).toContain("About the day: 13-hour shift, stressed all day");
+    expect(text).not.toContain("Mood");
   });
 });
 
@@ -395,6 +414,55 @@ describe("time awake in the night", () => {
   });
 });
 
+describe("knownSupplements", () => {
+  const night = (day: string, supplements: SleepEntry["supplements"]) => ({
+    ...emptySleepEntry(day),
+    supplements,
+  });
+  const entries = {
+    "2026-12-10": night("2026-12-10", [
+      { name: "Magnesium (Doctor's Best)", dose: "200 mg", minutes: 1320 },
+      { name: "Creatine", dose: "5 g", minutes: 480 },
+    ]),
+    "2026-12-12": night("2026-12-12", [
+      { name: "multivitamin  (Sports Research)", dose: "", minutes: 540 },
+    ]),
+    "2026-12-14": night("2026-12-14", [
+      { name: "Multivitamin (Sports Research)", dose: "1 pill", minutes: 540 },
+      { name: "creatine", dose: "10 g", minutes: 480 },
+    ]),
+    "2026-12-15": night("2026-12-15", null),
+  };
+
+  it("lists each name once, newest first, with its last dose", () => {
+    expect(knownSupplements(entries)).toEqual([
+      { name: "Multivitamin (Sports Research)", dose: "1 pill" },
+      { name: "creatine", dose: "10 g" },
+      { name: "Magnesium (Doctor's Best)", dose: "200 mg" },
+    ]);
+  });
+
+  it("leaves out the Night being filled and the ones after it", () => {
+    expect(knownSupplements(entries, "2026-12-14")).toEqual([
+      { name: "multivitamin (Sports Research)", dose: "" },
+      { name: "Magnesium (Doctor's Best)", dose: "200 mg" },
+      { name: "Creatine", dose: "5 g" },
+    ]);
+  });
+
+  it("matches the start of a name first, then anywhere in it", () => {
+    const known = knownSupplements(entries);
+    expect(matchSupplements(known, "m").map((item) => item.name)).toEqual([
+      "Multivitamin (Sports Research)",
+      "Magnesium (Doctor's Best)",
+    ]);
+    expect(matchSupplements(known, "sports")[0].name).toBe(
+      "Multivitamin (Sports Research)"
+    );
+    expect(matchSupplements(known, "")).toHaveLength(3);
+  });
+});
+
 describe("the Night chart", () => {
   it("marks a broken Night with no clear reason", () => {
     expect(
@@ -404,7 +472,7 @@ describe("the Night chart", () => {
           wakeReasons: ["bathroom", "none"],
           sleepParalysis: true,
           wakeState: "groggy",
-          mood: "anxious",
+          dayNote: "13-hour shift",
           energy: "low",
           alcoholDrinks: 2,
         })
@@ -414,9 +482,9 @@ describe("the Night chart", () => {
       "noClearReason",
       "paralysis",
       "groggy",
-      "anxious",
       "energy-low",
       "alcohol",
+      "dayNote",
     ]);
   });
 
