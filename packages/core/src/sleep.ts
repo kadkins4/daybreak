@@ -239,6 +239,57 @@ export function sleepLine(entry: SleepEntry | undefined): string | null {
   );
 }
 
+/** A supplement he has taken before and the dose he took it at last. */
+export interface KnownSupplement {
+  name: string;
+  dose: string;
+}
+
+/**
+ * Every supplement in the Sleep Log, newest first, each with its last dose.
+ * Names match without regard to case or spacing, and the newest spelling
+ * wins. Nights on or after `until`, when given, are left out, so a Night's
+ * own list does not count as its history.
+ */
+export function knownSupplements(
+  entries: Readonly<Record<DayKey, SleepEntry>>,
+  until?: DayKey
+): KnownSupplement[] {
+  const seen = new Map<string, KnownSupplement>();
+  const days = Object.keys(entries).sort().reverse();
+  for (const day of days) {
+    if (until !== undefined && day >= until) continue;
+    for (const item of entries[day].supplements ?? []) {
+      const name = item.name.trim().replace(/\s+/g, " ");
+      if (!name) continue;
+      const key = name.toLowerCase();
+      if (!seen.has(key)) seen.set(key, { name, dose: item.dose.trim() });
+      else if (!seen.get(key)!.dose && item.dose.trim()) {
+        seen.get(key)!.dose = item.dose.trim();
+      }
+    }
+  }
+  return [...seen.values()];
+}
+
+/** Known supplements whose name holds what he has typed, best match first. */
+export function matchSupplements(
+  known: readonly KnownSupplement[],
+  typed: string
+): KnownSupplement[] {
+  const query = typed.trim().toLowerCase();
+  if (!query) return [...known];
+  const starts = known.filter((item) =>
+    item.name.toLowerCase().startsWith(query)
+  );
+  const holds = known.filter(
+    (item) =>
+      !item.name.toLowerCase().startsWith(query) &&
+      item.name.toLowerCase().includes(query)
+  );
+  return [...starts, ...holds];
+}
+
 /** True once a check's main field is set. */
 export function checkFilled(
   entry: SleepEntry | undefined,

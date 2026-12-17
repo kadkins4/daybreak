@@ -8,6 +8,7 @@ import {
   formatClock,
   hoursLine,
   nearestQuarter,
+  matchSupplements,
   sleepHours,
   parseTimeField,
   timeFieldValue,
@@ -15,6 +16,7 @@ import {
   type SleepEntry,
   type SleepPatch,
   type SleepRange,
+  type KnownSupplement,
   type Supplement,
   type WakeReason,
 } from "@daybreak/core";
@@ -469,33 +471,21 @@ const tidy = (list: Supplement[]) =>
     }))
     .filter((item) => item.name);
 
-/** Before bed: caffeine, alcohol, wind-down, supplements and the day. */
+/** Before bed: caffeine, alcohol, wind-down and the day. */
 export function EveningForm({
   entry,
   onSave,
   lastSupplements,
 }: FormProps & { lastSupplements: Supplement[] }) {
+  // The Supplements list starts as a copy of the last Night's. The first
+  // answer of this check keeps that copy too, so an unchanged routine needs
+  // no typing even when the Supplements card is never opened.
   const copied = entry?.supplements == null;
-  const [supplements, setSupplements] = useState<Supplement[]>(
-    entry?.supplements ?? lastSupplements
-  );
-
-  // The list starts as a copy of the last Night's. The first answer of the
-  // check keeps that copy, so an unchanged routine needs no typing.
   const save = (patch: SleepPatch) =>
     onSave(
       copied && !("supplements" in patch) && lastSupplements.length > 0
-        ? { ...patch, supplements: tidy(supplements) }
+        ? { ...patch, supplements: tidy(lastSupplements) }
         : patch
-    );
-
-  const keep = (list: Supplement[]) => {
-    setSupplements(list);
-    onSave({ supplements: tidy(list) });
-  };
-  const change = (index: number, patch: Partial<Supplement>) =>
-    supplements.map((item, at) =>
-      at === index ? { ...item, ...patch } : item
     );
 
   return (
@@ -564,74 +554,6 @@ export function EveningForm({
         />
       </Field>
 
-      <Field name="Supplements" hint="name, dose and time">
-        <View style={{ gap: 12 }}>
-          {supplements.map((item, index) => (
-            <View key={index} style={{ gap: 8 }}>
-              <View style={{ flexDirection: "row", gap: 8 }}>
-                <TextInput
-                  aria-label={`Supplement ${index + 1} name`}
-                  value={item.name}
-                  onChangeText={(name) =>
-                    setSupplements(change(index, { name }))
-                  }
-                  onBlur={() => keep(supplements)}
-                  placeholder="L-theanine"
-                  placeholderTextColor={PLACEHOLDER}
-                  style={[input, { flex: 1, minWidth: 0 }]}
-                />
-                <Pressable
-                  onPress={() =>
-                    keep(supplements.filter((_, at) => at !== index))
-                  }
-                  accessibilityRole="button"
-                  accessibilityLabel={`Remove supplement ${index + 1}`}
-                  style={{
-                    width: 48,
-                    height: 48,
-                    borderRadius: 14,
-                    alignItems: "center",
-                    justifyContent: "center",
-                    backgroundColor: color.chip,
-                  }}
-                >
-                  <Icon name="close" size={18} color={color.text} />
-                </Pressable>
-              </View>
-              <View style={{ flexDirection: "row", gap: 8 }}>
-                <TextInput
-                  aria-label={`Supplement ${index + 1} dose`}
-                  value={item.dose}
-                  onChangeText={(dose) =>
-                    setSupplements(change(index, { dose }))
-                  }
-                  onBlur={() => keep(supplements)}
-                  placeholder="200 mg"
-                  placeholderTextColor={PLACEHOLDER}
-                  style={[input, { flex: 1, minWidth: 0 }]}
-                />
-                <TimeField
-                  label={`Supplement ${index + 1} time`}
-                  value={item.minutes}
-                  onChange={(minutes) => keep(change(index, { minutes }))}
-                />
-              </View>
-            </View>
-          ))}
-          <View style={{ flexDirection: "row" }}>
-            <TextButton
-              title="Add a supplement"
-              onPress={() =>
-                setSupplements((list) => [
-                  ...list,
-                  { name: "", dose: "", minutes: null },
-                ])
-              }
-            />
-          </View>
-        </View>
-      </Field>
-
       <Field name="About the day">
         <SavedText
           label="About the day"
@@ -642,6 +564,226 @@ export function EveningForm({
           multiline
         />
       </Field>
+    </View>
+  );
+}
+
+/** A name field that lists the supplements he has taken before. */
+function SupplementName({
+  label,
+  value,
+  known,
+  autoFocus,
+  onChange,
+  onPick,
+  onDone,
+}: {
+  label: string;
+  value: string;
+  known: KnownSupplement[];
+  autoFocus?: boolean;
+  onChange: (name: string) => void;
+  onPick: (item: KnownSupplement) => void;
+  onDone: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const picking = useRef(false);
+  const exact = value.trim().toLowerCase();
+  const matches = matchSupplements(known, value)
+    .filter((item) => item.name.toLowerCase() !== exact)
+    .slice(0, 6);
+
+  return (
+    <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
+      <TextInput
+        aria-label={label}
+        value={value}
+        autoFocus={autoFocus}
+        autoCapitalize="words"
+        onChangeText={onChange}
+        onFocus={() => setOpen(true)}
+        onBlur={() => {
+          onDone();
+          // A tap on a suggestion blurs the field first on the web, so the
+          // list waits a moment before it goes away.
+          setTimeout(() => {
+            if (!picking.current) setOpen(false);
+          }, 250);
+        }}
+        placeholder="Name (Brand)"
+        placeholderTextColor={PLACEHOLDER}
+        style={input}
+      />
+      {open && matches.length > 0 ? (
+        <View
+          accessibilityRole="list"
+          style={{
+            borderRadius: 14,
+            borderWidth: 1,
+            borderColor: color.border,
+            backgroundColor: color.chip,
+            overflow: "hidden",
+          }}
+        >
+          {matches.map((item) => (
+            <Pressable
+              key={item.name}
+              onPressIn={() => (picking.current = true)}
+              onPress={() => {
+                picking.current = false;
+                setOpen(false);
+                onPick(item);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={`${item.name}${item.dose ? `, ${item.dose}` : ""}`}
+              style={({ pressed }) => ({
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 8,
+                minHeight: 44,
+                paddingHorizontal: 14,
+                opacity: pressed ? 0.6 : 1,
+              })}
+            >
+              <Text
+                numberOfLines={1}
+                style={{
+                  flex: 1,
+                  fontFamily: font.regular,
+                  fontSize: 15,
+                  color: color.text,
+                }}
+              >
+                {item.name}
+              </Text>
+              {item.dose ? (
+                <Text style={{ ...mutedText, fontSize: 13 }}>{item.dose}</Text>
+              ) : null}
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * Supplements taken through the day before this Night's sleep. The list
+ * starts as a copy of the last Night's, and any change keeps the copy.
+ */
+export function SupplementsForm({
+  entry,
+  onSave,
+  lastSupplements,
+  known,
+}: FormProps & {
+  lastSupplements: Supplement[];
+  /** Every supplement taken before this Night, with its last dose. */
+  known: KnownSupplement[];
+}) {
+  const [supplements, setSupplements] = useState<Supplement[]>(
+    entry?.supplements ?? lastSupplements
+  );
+  // The row just added, so its name field can take the cursor.
+  const [fresh, setFresh] = useState<number | null>(null);
+
+  const keep = (list: Supplement[]) => {
+    setSupplements(list);
+    onSave({ supplements: tidy(list) });
+  };
+  const change = (index: number, patch: Partial<Supplement>) =>
+    supplements.map((item, at) =>
+      at === index ? { ...item, ...patch } : item
+    );
+  const lastDose = (name: string) =>
+    known.find((item) => item.name.toLowerCase() === name.trim().toLowerCase())
+      ?.dose ?? "";
+  // Names already on this Night are not offered again.
+  const offered = known.filter(
+    (item) =>
+      !supplements.some(
+        (taken) => taken.name.trim().toLowerCase() === item.name.toLowerCase()
+      )
+  );
+
+  return (
+    <View style={{ gap: 12 }}>
+      {supplements.length === 0 ? (
+        <Text style={mutedText}>None yet.</Text>
+      ) : null}
+      {supplements.map((item, index) => (
+        <View key={index} style={{ gap: 8 }}>
+          <View style={{ flexDirection: "row", gap: 8 }}>
+            <SupplementName
+              label={`Supplement ${index + 1} name`}
+              value={item.name}
+              known={offered}
+              autoFocus={fresh === index}
+              onChange={(name) => setSupplements(change(index, { name }))}
+              onPick={(picked) =>
+                keep(
+                  change(index, {
+                    name: picked.name,
+                    dose: picked.dose || item.dose,
+                  })
+                )
+              }
+              onDone={() =>
+                // A name typed in full that he has taken before brings its
+                // last dose, when no dose is set yet.
+                keep(
+                  item.dose.trim()
+                    ? supplements
+                    : change(index, { dose: lastDose(item.name) })
+                )
+              }
+            />
+            <Pressable
+              onPress={() => keep(supplements.filter((_, at) => at !== index))}
+              accessibilityRole="button"
+              accessibilityLabel={`Remove supplement ${index + 1}`}
+              style={{
+                width: 48,
+                height: 48,
+                borderRadius: 14,
+                alignItems: "center",
+                justifyContent: "center",
+                backgroundColor: color.chip,
+              }}
+            >
+              <Icon name="close" size={18} color={color.text} />
+            </Pressable>
+          </View>
+          <View style={{ flexDirection: "row", gap: 8 }}>
+            <TextInput
+              aria-label={`Supplement ${index + 1} amount`}
+              value={item.dose}
+              onChangeText={(dose) => setSupplements(change(index, { dose }))}
+              onBlur={() => keep(supplements)}
+              placeholder="1 pill, 5 g, 200 mg"
+              placeholderTextColor={PLACEHOLDER}
+              style={[input, { flex: 1, minWidth: 0 }]}
+            />
+            <TimeField
+              label={`Supplement ${index + 1} time`}
+              value={item.minutes}
+              onChange={(minutes) => keep(change(index, { minutes }))}
+            />
+          </View>
+        </View>
+      ))}
+      <View style={{ flexDirection: "row" }}>
+        <TextButton
+          title="Add a supplement"
+          onPress={() => {
+            setFresh(supplements.length);
+            setSupplements((list) => [
+              ...list,
+              { name: "", dose: "", minutes: null },
+            ]);
+          }}
+        />
+      </View>
     </View>
   );
 }

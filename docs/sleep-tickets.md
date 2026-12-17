@@ -61,3 +61,9 @@ After Kenny's third look. Every time field in the Sleep Log moves in 15 minutes:
 After Kenny stopped logging during a stressful stretch. The Evening Check gets "About the day", a free-text Day Note, so an unusual day ("13-hour shift, stressed all day") is logged with its context. It shows in the closed Evening Check, as a mark in the list of Nights, and as "About the day" on the Doctor View, in print and in the shared text, with a count of Nights that have one. Mood on waking is removed. The "optional" and "pick any" hints come off the fields.
 
 - **Done when:** a Day Note typed on an earlier Night survives a reload and shows on that Night's Doctor View card, and mood is asked nowhere.
+
+### 11. Supplements through the day (done)
+
+Kenny takes supplements through the day, not only at bedtime. They move out of the Evening Check into their own card above it. The name field lists every supplement he has logged before, newest first, and picking one fills the name and the last amount. Names are written "Name (Brand)". Amounts stay free text ("1 pill", "5 g", "200 mg"). Yesterday's list is still copied forward.
+
+- **Done when:** tapping a new supplement's name shows "Creatine (Thorne)" from an earlier Night, and picking it fills "5 g".

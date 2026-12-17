@@ -25,8 +25,16 @@ There is no Save button. Each answer saves the moment it is given. Text saves wh
 - Last caffeine or stimulant: a time, or "None today".
 - Alcohol: none, 1, 2 or 3+ drinks that evening, and optionally the time of the last one.
 - Screen-free wind-down (15 to 20 minutes before lights out): yes or no.
-- Supplements: any number, each with a name, a dose and a time. The list starts as a copy of the last Night's, and the first answer of the check keeps that copy, so an unchanged routine is zero typing.
 - About the day: the Day Note, free text about the day before this Night ("13-hour shift, stressed all day"). It lets him log an unusual day without worrying it spoils the record, because the context sits beside it.
+
+**Supplements**
+
+Its own card above the Evening Check, for everything taken through the day before the sleep, not only at bedtime. A 9:00 am multivitamin and a 10:00 pm magnesium go on the same Night.
+
+- Any number, each with a name, an amount and a time.
+- The name is written "Name (Brand)", e.g. "Multivitamin (Sports Research)", so the doctor sees exactly what he took. Tapping the name lists every supplement he has logged before, newest first, and typing narrows the list. Picking one fills the name and the amount he took last time.
+- The amount is free text in his words: "1 pill", "5 g", "200 mg".
+- The list starts as a copy of the last Night's. Any change to it, or the first answer of the Evening Check, keeps that copy, so an unchanged routine is zero typing.
 
 **Morning Check**
 
@@ -51,6 +59,8 @@ Every answer is optional, so the form does not say so on each field. Every field
 
 Changed on 2026-12-17: the Day Note was added to the Evening Check, because he stopped logging during a stressful stretch rather than record Nights he could not explain. Mood on waking was removed, because wake-up state covers it; its column stays, unused. The "optional" and "pick any" hints were taken off the fields.
 
+Changed on 2026-12-17: supplements moved out of the Evening Check into their own card, because he takes them through the day. The name field lists the supplements he has taken before and brings back the last amount. Nothing changed in the database.
+
 Changed on 2026-12-12: time awake, roughly when, and alcohol were added, because a Night with an hour awake in the middle showed the same hours as a Night slept through.
 
 Changed on 2026-11-30 after his first night with it: starting sleep position was removed (he shifts around and would not remember it), "paralysis or intense dreams" with its note became the two marks and the dreams text, and the 1 to 5 energy dip became three levels. The old database columns stay, unused.
@@ -73,7 +83,7 @@ Changed on 2026-11-30 after his first night with it: starting sleep position was
 ## Screens
 
 - **Today:** a full-width Sleep button under Morning Drive and Journey, with the due check as its second line.
-- **Sleep Log (`/sleep`):** one Night at a time. A header names it as the evening into the morning ("Sat 11/28 into Sun 11/29") with "Tonight", "Last night" or "An earlier Night" under it, and arrows to the Night before and after. Below it are that Night's three checks in order, each saying when it is filled ("Sat 11/28, before bed", "Sun 11/29, on waking", "Sun 11/29, later that day"). It opens on the Night with the due check, with that check open. Then the Nights as a list, labelled the same way (times, hours, and marks for waking in the night, sleep paralysis, intense dream, groggy, energy and a Day Note). Tapping one shows that Night. A switch picks 7, 14, 30 or all Nights, and starts on 14. "All" goes back to the first Night with anything logged.
+- **Sleep Log (`/sleep`):** one Night at a time. A header names it as the evening into the morning ("Sat 11/28 into Sun 11/29") with "Tonight", "Last night" or "An earlier Night" under it, and arrows to the Night before and after. Below it are that Night's Supplements card ("Sat 11/28, through the day") and its three checks in order, each saying when it is filled ("Sat 11/28, before bed", "Sun 11/29, on waking", "Sun 11/29, later that day"). It opens on the Night with the due check, with that check open. Then the Nights as a list, labelled the same way (times, hours, and marks for waking in the night, sleep paralysis, intense dream, groggy, energy and a Day Note). Tapping one shows that Night. A switch picks 7, 14, 30 or all Nights, and starts on 14. "All" goes back to the first Night with anything logged.
 - **Doctor View (`/sleep/doctor`):** the same 7, 14, 30 or all switch, opening on what the Sleep Log had chosen, then numbers across the Nights logged in that range (average hours asleep, with average hours in bed beside it once any Night has time awake, average lights-out and wake times, Nights with sleep paralysis, Nights with an intense dream, Nights groggy, Nights slept straight through, each reason for waking counted, Nights he got back to sleep easily, each energy level counted, Nights with a nap, Nights with alcohol, Nights with a wind-down, Nights with a Day Note), then the Appointment Notes box, then one card per logged Night, with its Day Note as "About the day". Print gives a black-on-white landscape page with the numbers, the notes and a table of every Night in the range, blank where nothing was logged. Share hands the same content over as text.
 
 ## Data

@@ -7,6 +7,8 @@ import {
   formatHours,
   formatNight,
   hoursLine,
+  knownSupplements,
+  matchSupplements,
   lastNights,
   minutesSlept,
   nightsInRange,
@@ -407,5 +409,54 @@ describe("time awake in the night", () => {
     const plain = Object.fromEntries(sleepNumberLines(sleepNumbers([whole])));
     expect(plain["Average sleep"]).toBe("8.0 hrs (shortest 8.0, longest 8.0)");
     expect(plain["Average in bed"]).toBeUndefined();
+  });
+});
+
+describe("knownSupplements", () => {
+  const night = (day: string, supplements: SleepEntry["supplements"]) => ({
+    ...emptySleepEntry(day),
+    supplements,
+  });
+  const entries = {
+    "2026-12-10": night("2026-12-10", [
+      { name: "Magnesium (Doctor's Best)", dose: "200 mg", minutes: 1320 },
+      { name: "Creatine", dose: "5 g", minutes: 480 },
+    ]),
+    "2026-12-12": night("2026-12-12", [
+      { name: "multivitamin  (Sports Research)", dose: "", minutes: 540 },
+    ]),
+    "2026-12-14": night("2026-12-14", [
+      { name: "Multivitamin (Sports Research)", dose: "1 pill", minutes: 540 },
+      { name: "creatine", dose: "10 g", minutes: 480 },
+    ]),
+    "2026-12-15": night("2026-12-15", null),
+  };
+
+  it("lists each name once, newest first, with its last dose", () => {
+    expect(knownSupplements(entries)).toEqual([
+      { name: "Multivitamin (Sports Research)", dose: "1 pill" },
+      { name: "creatine", dose: "10 g" },
+      { name: "Magnesium (Doctor's Best)", dose: "200 mg" },
+    ]);
+  });
+
+  it("leaves out the Night being filled and the ones after it", () => {
+    expect(knownSupplements(entries, "2026-12-14")).toEqual([
+      { name: "multivitamin (Sports Research)", dose: "" },
+      { name: "Magnesium (Doctor's Best)", dose: "200 mg" },
+      { name: "Creatine", dose: "5 g" },
+    ]);
+  });
+
+  it("matches the start of a name first, then anywhere in it", () => {
+    const known = knownSupplements(entries);
+    expect(matchSupplements(known, "m").map((item) => item.name)).toEqual([
+      "Multivitamin (Sports Research)",
+      "Magnesium (Doctor's Best)",
+    ]);
+    expect(matchSupplements(known, "sports")[0].name).toBe(
+      "Multivitamin (Sports Research)"
+    );
+    expect(matchSupplements(known, "")).toHaveLength(3);
   });
 });
