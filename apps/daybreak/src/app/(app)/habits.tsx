@@ -177,7 +177,7 @@ function HabitForm({
           style={input}
         />
       </Field>
-      <Field name="Short name" hint="optional, for the phone squares">
+      <Field name="Short name" hint="optional, one word for Today">
         <TextInput
           aria-label="Short name"
           value={shortName}
