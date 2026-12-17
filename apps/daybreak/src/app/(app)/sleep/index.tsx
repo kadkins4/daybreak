@@ -19,7 +19,7 @@ import {
   type SleepRange,
 } from "@daybreak/core";
 import { useRouter } from "expo-router";
-import { useRef, useState, type ComponentRef } from "react";
+import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -123,9 +123,40 @@ export default function SleepLog() {
         ? `${due.check}|${due.day}`
         : null;
 
+  // Once the Sleep Log has loaded, hold on to that Night and that open
+  // check. Saving an answer changes which check is due, and time passing
+  // does too, but neither may move him to another Night or close a card.
+  // Only his own taps do that.
+  useEffect(() => {
+    if (loading) return;
+    if (picked === null) setPicked(night);
+    if (chosen === undefined) setOpen(open);
+  }, [loading, picked, night, chosen, open]);
+
   const show = (day: DayKey | null) => {
     setPicked(day);
     setOpen(undefined);
+  };
+
+  // Where each card starts in the scroll, and the card to bring to the top
+  // once it has opened and the page has settled around it.
+  const cardTops = useRef<Record<string, number>>({});
+  const bringUp = useRef<string | null>(null);
+  const toTop = (key: string) => {
+    const y = cardTops.current[key];
+    if (y === undefined) return;
+    scroll.current?.scrollTo({
+      y: Math.max(0, y - insets.top - 12),
+      animated: true,
+    });
+  };
+  const toggle = (key: string) => {
+    if (open === key) {
+      setOpen(null);
+      return;
+    }
+    setOpen(key);
+    bringUp.current = key;
   };
 
   // "Tonight" is the Night not slept yet. "Last night" is the one just ended.
@@ -246,16 +277,22 @@ export default function SleepLog() {
           const key = `${check}|${night}`;
           const entry = sleep.entries[night];
           const filled = checkFilled(entry, check);
-          const save = (patch: Parameters<typeof sleep.save>[1]) => {
-            // Keep the card open: filling a check changes which one is due,
-            // and the card must not close under him while he is answering.
-            setOpen(key);
+          const save = (patch: Parameters<typeof sleep.save>[1]) =>
             sleep.save(night, patch);
-          };
           return (
-            <View key={key} style={[tile(26), { padding: 16, gap: 16 }]}>
+            <View
+              key={key}
+              onLayout={(event) => {
+                cardTops.current[key] = event.nativeEvent.layout.y;
+                if (bringUp.current === key) {
+                  bringUp.current = null;
+                  toTop(key);
+                }
+              }}
+              style={[tile(26), { padding: 16, gap: 16 }]}
+            >
               <Pressable
-                onPress={() => setOpen(open === key ? null : key)}
+                onPress={() => toggle(key)}
                 accessibilityRole="button"
                 accessibilityState={{ expanded: open === key }}
                 accessibilityLabel={`${TITLES[check]}. ${when(check, night)}. ${summary(entry, check)}`}
