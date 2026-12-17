@@ -8,9 +8,11 @@ import {
   WAKE_REASONS,
   formatClock,
   hoursLine,
+  nearestQuarter,
   sleepHours,
   parseTimeField,
   timeFieldValue,
+  TIME_STEP_MINUTES,
   type SleepEntry,
   type SleepPatch,
   type SleepRange,
@@ -263,19 +265,39 @@ const YES_NO = [
   { value: false, title: "No" },
 ] as const;
 
-// An iPhone centers the time inside the field and pads it. Keep it left and
-// tight, like every other field.
-if (Platform.OS === "web" && typeof document !== "undefined") {
-  const style = document.createElement("style");
-  style.textContent =
-    'input[type="time"]::-webkit-date-and-time-value{text-align:left;margin:0}' +
-    'input[type="time"]::-webkit-datetime-edit{padding:0}';
-  document.head.appendChild(style);
-}
+const HOURS = Array.from({ length: 24 }, (_, hour) => ({
+  value: String(hour),
+  title: `${hour % 12 || 12} ${hour < 12 ? "AM" : "PM"}`,
+}));
+const QUARTERS = Array.from({ length: 60 / TIME_STEP_MINUTES }, (_, at) => ({
+  value: String(at * TIME_STEP_MINUTES),
+  title: `:${String(at * TIME_STEP_MINUTES).padStart(2, "0")}`,
+}));
+
+const pickerStyle = {
+  ...input,
+  paddingTop: 0,
+  paddingBottom: 0,
+  paddingLeft: 12,
+  paddingRight: 12,
+  borderStyle: "solid",
+  boxSizing: "border-box",
+  height: 48,
+  minHeight: 48,
+  minWidth: 0,
+  margin: 0,
+  colorScheme: "dark",
+  fontFamily: "Inter_400Regular, system-ui, sans-serif",
+  appearance: "none",
+  WebkitAppearance: "none",
+} as const;
 
 /**
- * A clock time. On the web this is the browser's own time field, which on a
- * phone opens the wheel picker. Elsewhere it is typed as 24 hour "22:30".
+ * A clock time in quarter hours. On the web it is two pickers, the hour and
+ * then :00, :15, :30 or :45, which on a phone open short wheels instead of
+ * sixty minutes. Elsewhere it is typed as 24 hour "22:30" and rounded. A time
+ * saved to the minute before shows at its nearest quarter hour, and stays as
+ * saved until it is changed.
  */
 function TimeField({
   label,
@@ -288,37 +310,68 @@ function TimeField({
 }) {
   const [typed, setTyped] = useState(timeFieldValue(value));
   if (Platform.OS === "web") {
-    // The box holds the height. An iPhone draws an empty time field with no
-    // height of its own, so the field fills the box instead of sizing itself.
-    return (
-      <View style={{ flex: 1, minWidth: 0, height: 48 }}>
-        {createElement("input", {
-          type: "time",
-          "aria-label": label,
-          value: timeFieldValue(value),
+    const shown = value === null ? null : nearestQuarter(value);
+    const hour = shown === null ? null : Math.floor(shown / 60);
+    const quarter = shown === null ? 0 : shown % 60;
+    const picker = (
+      name: string,
+      selected: string,
+      options: { value: string; title: string }[],
+      onPick: (picked: string) => void,
+      flex: number,
+      disabled = false
+    ) =>
+      createElement(
+        "select",
+        {
+          "aria-label": name,
+          value: selected,
+          disabled,
           onChange: (event: { target: { value: string } }) =>
-            onChange(parseTimeField(event.target.value)),
+            onPick(event.target.value),
           style: {
-            ...input,
-            // Flex centering and a line as tall as the field both put the
-            // time in the middle. An iPhone otherwise draws it at the top.
-            display: "flex",
-            alignItems: "center",
-            lineHeight: "46px",
-            padding: "0 14px",
-            borderStyle: "solid",
-            boxSizing: "border-box",
+            ...pickerStyle,
+            flex,
             width: "100%",
-            height: 48,
-            minHeight: 48,
-            margin: 0,
-            textAlign: "left",
-            colorScheme: "dark",
-            fontFamily: "Inter_400Regular, system-ui, sans-serif",
-            appearance: "none",
-            WebkitAppearance: "none",
+            opacity: disabled ? 0.5 : 1,
           },
-        })}
+        },
+        options.map((option) =>
+          createElement(
+            "option",
+            { key: option.value, value: option.value },
+            option.title
+          )
+        )
+      );
+    return (
+      <View
+        style={{
+          flex: 1,
+          minWidth: 0,
+          height: 48,
+          flexDirection: "row",
+          gap: 6,
+        }}
+      >
+        {picker(
+          `${label} hour`,
+          hour === null ? "" : String(hour),
+          [{ value: "", title: "--" }, ...HOURS],
+          (picked) =>
+            onChange(picked === "" ? null : Number(picked) * 60 + quarter),
+          3
+        )}
+        {picker(
+          `${label} minutes`,
+          String(quarter),
+          QUARTERS,
+          (picked) => {
+            if (hour !== null) onChange(hour * 60 + Number(picked));
+          },
+          2,
+          hour === null
+        )}
       </View>
     );
   }
@@ -328,7 +381,8 @@ function TimeField({
       value={typed}
       onChangeText={(text) => {
         setTyped(text);
-        onChange(parseTimeField(text));
+        const minutes = parseTimeField(text);
+        onChange(minutes === null ? null : nearestQuarter(minutes));
       }}
       placeholder="22:30"
       placeholderTextColor={PLACEHOLDER}
@@ -594,8 +648,13 @@ export function MorningForm({
   /** The time now, when this is today's Night. */
   wakeNow: number | null;
 }) {
-  const [lightsOut, setLightsOut] = useState(entry?.lightsOut ?? lastLightsOut);
-  const [wake, setWake] = useState(entry?.wake ?? wakeNow);
+  // A starting guess sits on a quarter hour, like everything he picks.
+  const guess = (minutes: number | null) =>
+    minutes === null ? null : nearestQuarter(minutes);
+  const [lightsOut, setLightsOut] = useState(
+    entry?.lightsOut ?? guess(lastLightsOut)
+  );
+  const [wake, setWake] = useState(entry?.wake ?? guess(wakeNow));
   const timed = lightsOut !== null && wake !== null;
   const hours = sleepHours({
     lightsOut,
