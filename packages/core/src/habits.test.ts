@@ -5,6 +5,7 @@ import {
   countAfterTap,
   currentStreak,
   doneDaysFor,
+  habitLabel,
   habitShortName,
   habitTitleAndNote,
   isDone,
@@ -59,6 +60,15 @@ describe("habitShortName", () => {
     expect(habitShortName({ name: "Morning walk", shortName: "Walk" })).toBe(
       "Walk"
     );
+  });
+});
+
+describe("habitLabel", () => {
+  it("puts the short name in capitals", () => {
+    expect(
+      habitLabel({ name: "Work out 20+ minutes", shortName: "Workout" })
+    ).toBe("WORKOUT");
+    expect(habitLabel({ name: "Water", shortName: null })).toBe("WATER");
   });
 });
 

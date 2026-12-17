@@ -352,6 +352,19 @@ export function formatNightSpan(day: DayKey, locale = "en-US"): string {
   return `${formatNight(addDays(day, -1), locale)} into ${formatNight(day, locale)}`;
 }
 
+/** Sleep Log times move in quarter hours: 11:00, 11:15, 11:30, 11:45. */
+export const TIME_STEP_MINUTES = 15;
+
+/**
+ * Minutes since midnight rounded to the nearest quarter hour, wrapping past
+ * midnight, e.g. 23:53 becomes 0:00. Older times saved to the minute show
+ * this way in the time fields.
+ */
+export function nearestQuarter(minutes: number): number {
+  const step = TIME_STEP_MINUTES;
+  return (Math.round(minutes / step) * step) % 1440;
+}
+
 /** "22:30" from a time field as minutes since midnight, or null. */
 export function parseTimeField(value: string): number | null {
   const match = /^(\d{1,2}):(\d{2})/.exec(value.trim());

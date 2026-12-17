@@ -1,7 +1,7 @@
 import {
   countAfterLongPress,
   countAfterTap,
-  habitShortName,
+  habitLabel,
   habitTitleAndNote,
   isDone,
   progressLabel,
@@ -127,7 +127,7 @@ export function HabitRow(props: HabitTileProps) {
   const { habit, count, streak } = props;
   const { accent, glow } = useSky();
   const { done, ...press } = useHabitPress(props);
-  const { title, note } = habitTitleAndNote(habit.name);
+  const { note } = habitTitleAndNote(habit.name);
 
   const status = statusLine(habit, count, done, note);
 
@@ -157,7 +157,7 @@ export function HabitRow(props: HabitTileProps) {
           numberOfLines={1}
           style={{ fontFamily: font.semibold, fontSize: 19, color: color.text }}
         >
-          {title}
+          {habitLabel(habit)}
         </Text>
         <Text
           numberOfLines={1}
@@ -244,7 +244,7 @@ export function HabitSquare(props: HabitTileProps & { width: number }) {
           maxWidth: "100%",
         }}
       >
-        {habitShortName(habit)}
+        {habitLabel(habit)}
       </Text>
       <Text
         numberOfLines={1}

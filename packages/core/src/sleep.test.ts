@@ -12,6 +12,7 @@ import {
   nightsInRange,
   nightForEvening,
   nightForMorning,
+  nearestQuarter,
   parseTimeField,
   sleepHours,
   sleepLine,
@@ -161,6 +162,15 @@ describe("time fields", () => {
     expect(timeFieldValue(1350)).toBe("22:30");
     expect(timeFieldValue(245)).toBe("04:05");
     expect(timeFieldValue(null)).toBe("");
+  });
+
+  it("rounds to the nearest quarter hour", () => {
+    expect(nearestQuarter(1350)).toBe(1350);
+    expect(nearestQuarter(1357)).toBe(1350);
+    expect(nearestQuarter(1358)).toBe(1365);
+    expect(nearestQuarter(245)).toBe(240);
+    // 11:53 PM rounds forward to midnight, not to 24:00.
+    expect(nearestQuarter(1433)).toBe(0);
   });
 });
 
