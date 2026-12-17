@@ -100,7 +100,6 @@ export {
   SLEEP_RANGES,
   TIME_STEP_MINUTES,
   WAKE_COUNTS,
-  WAKE_MOODS,
   WAKE_REASONS,
   applySleepPatches,
   checkFilled,

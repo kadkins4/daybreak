@@ -207,13 +207,13 @@ function Loaded() {
             ["Dreams", row.dreams],
             ["Night wakings", row.nightWakings],
             ["Wake-up state", row.wakeState],
-            ["Mood on waking", row.mood],
             ["Afternoon energy", row.energy],
             ["Nap", row.nap],
             ["Last caffeine", row.caffeine],
             ["Alcohol", row.alcohol],
             ["Wind-down", row.windDown],
             ["Supplements", row.supplements],
+            ["About the day", row.dayNote],
             ["Note", row.note],
           ];
           return (

@@ -4,7 +4,6 @@ import {
   ENERGY_LEVELS,
   SLEEP_RANGES,
   WAKE_COUNTS,
-  WAKE_MOODS,
   WAKE_REASONS,
   formatClock,
   hoursLine,
@@ -470,7 +469,7 @@ const tidy = (list: Supplement[]) =>
     }))
     .filter((item) => item.name);
 
-/** Before bed: caffeine, wind-down and supplements. */
+/** Before bed: caffeine, alcohol, wind-down, supplements and the day. */
 export function EveningForm({
   entry,
   onSave,
@@ -544,7 +543,7 @@ export function EveningForm({
         />
       </Field>
       {entry?.alcoholDrinks ? (
-        <Field name="Last drink" hint="optional">
+        <Field name="Last drink">
           <View style={{ flexDirection: "row", gap: 8 }}>
             <TimeField
               label="Last drink"
@@ -632,11 +631,22 @@ export function EveningForm({
           </View>
         </View>
       </Field>
+
+      <Field name="About the day">
+        <SavedText
+          label="About the day"
+          value={entry?.dayNote ?? ""}
+          onSave={(dayNote) => save({ dayNote: dayNote || null })}
+          placeholder="A long shift, a stressful day, travel"
+          maxLength={500}
+          multiline
+        />
+      </Field>
     </View>
   );
 }
 
-/** On waking: the two times, night wakings, the night's marks, and mood. */
+/** On waking: the two times, night wakings, the night's marks, and a note. */
 export function MorningForm({
   entry,
   onSave,
@@ -756,7 +766,7 @@ export function MorningForm({
       </Field>
       {woke ? (
         <>
-          <Field name="How often you woke" hint="optional">
+          <Field name="How often you woke">
             <Choice
               label="How often you woke"
               options={named(WAKE_COUNTS)}
@@ -765,7 +775,7 @@ export function MorningForm({
               pill
             />
           </Field>
-          <Field name="Awake for about" hint="all together, optional">
+          <Field name="Awake for about" hint="all together">
             <Choice
               label="Awake for about"
               options={named(AWAKE_SPANS)}
@@ -774,7 +784,7 @@ export function MorningForm({
               pill
             />
           </Field>
-          <Field name="Roughly when" hint="optional">
+          <Field name="Roughly when">
             <SavedText
               label="Roughly when you woke"
               value={entry?.wakeTimes ?? ""}
@@ -783,7 +793,7 @@ export function MorningForm({
               maxLength={80}
             />
           </Field>
-          <Field name="What woke you" hint="pick any">
+          <Field name="What woke you">
             <MultiChoice<WakeReason>
               label="What woke you"
               options={named(WAKE_REASONS)}
@@ -810,7 +820,7 @@ export function MorningForm({
         </>
       ) : null}
 
-      <Field name="During the night" hint="pick any">
+      <Field name="During the night">
         <MultiChoice
           label="During the night"
           options={[
@@ -836,7 +846,7 @@ export function MorningForm({
         />
       </Field>
 
-      <Field name="Dreams you remember" hint="optional">
+      <Field name="Dreams you remember">
         <SavedText
           label="Dreams you remember"
           value={entry?.dreams ?? ""}
@@ -859,19 +869,9 @@ export function MorningForm({
         />
       </Field>
 
-      <Field name="Mood on waking">
-        <Choice
-          label="Mood on waking"
-          options={named(WAKE_MOODS)}
-          value={entry?.mood ?? null}
-          onChange={(mood) => onSave({ mood })}
-          pill
-        />
-      </Field>
-
-      <Field name="Note" hint="optional">
+      <Field name="Note about the night">
         <SavedText
-          label="Note"
+          label="Note about the night"
           value={entry?.note ?? ""}
           onSave={(note) => onSave({ note: note || null })}
           placeholder="Anything else about this Night"
@@ -911,7 +911,7 @@ export function AfternoonForm({ entry, onSave }: FormProps) {
         />
       </Field>
       {entry?.napped ? (
-        <Field name="About how long" hint="minutes, optional">
+        <Field name="About how long" hint="minutes">
           <SavedText
             label="Nap minutes"
             value={entry.napMinutes ? String(entry.napMinutes) : ""}

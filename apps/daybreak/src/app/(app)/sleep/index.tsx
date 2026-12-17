@@ -68,6 +68,7 @@ function summary(entry: SleepEntry | undefined, check: SleepCheck): string {
           row.alcohol && `Alcohol ${row.alcohol.toLowerCase()}`,
           `Wind-down ${row.windDown.toLowerCase()}`,
           row.supplements,
+          row.dayNote,
         ]
       : check === "morning"
         ? [
@@ -82,7 +83,6 @@ function summary(entry: SleepEntry | undefined, check: SleepCheck): string {
                   .filter((mark) => !row.nightWakings.includes(mark))
                   .join(", "),
             row.wakeState,
-            row.mood,
           ]
         : [
             row.energy && `Energy ${row.energy.toLowerCase()}`,
@@ -384,8 +384,8 @@ export default function SleepLog() {
               entry?.sleptThrough === false ? "Woke in the night" : "",
               row.duringNight === "None" ? "" : row.duringNight,
               entry?.wakeState === "groggy" ? "Groggy" : "",
-              row.mood,
               row.energy && `Energy ${row.energy.toLowerCase()}`,
+              row.dayNote ? "Day note" : "",
             ].filter(Boolean);
             return (
               <Pressable
