@@ -16,25 +16,56 @@ import { Pressable, Text, View } from "react-native";
 
 import { color, font } from "@/lib/ui";
 
+import { MarkIcon } from "./MarkIcon";
 import { mutedText } from "./SleepParts";
 
-/** The icon for each mark. Kenny reads these; the Doctor View uses words. */
-export const MARK_ICONS: Record<NightMark, string> = {
-  sleptThrough: "🌙",
-  woke: "👀",
-  noClearReason: "❓",
-  paralysis: "🔒",
-  dream: "🌀",
-  wideAwake: "☀️",
-  groggy: "🥱",
-  "energy-low": "🪫",
-  "energy-usual": "🔋",
-  "energy-high": "⚡",
-  nap: "💤",
-  alcohol: "🍺",
-  windDown: "📵",
-  dayNote: "📝",
-};
+/** One mark in a Night's row, in its own bordered square. */
+function Mark({ mark, box }: { mark: NightMark; box: number }) {
+  return (
+    <View
+      style={{
+        width: box,
+        height: box,
+        alignItems: "center",
+        justifyContent: "center",
+        borderRadius: Math.round(box * 0.28),
+        borderWidth: 1,
+        borderColor: color.border,
+      }}
+    >
+      <MarkIcon mark={mark} size={Math.round(box * 0.58)} />
+    </View>
+  );
+}
+
+const MARK_GAP = 4;
+
+/**
+ * A Night's marks on one line. Full size until they stop fitting, then
+ * smaller, down to 20, so even a busy Night never wraps.
+ */
+function MarkRow({ marks }: { marks: NightMark[] }) {
+  const [width, setWidth] = useState(0);
+  const fits = width
+    ? Math.floor((width - MARK_GAP * (marks.length - 1)) / marks.length)
+    : 28;
+  const box = Math.max(20, Math.min(28, fits));
+  return (
+    <View
+      onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: MARK_GAP,
+        minHeight: 20,
+      }}
+    >
+      {marks.map((mark) => (
+        <Mark key={mark} mark={mark} box={box} />
+      ))}
+    </View>
+  );
+}
 
 const MARK_NAMES = Object.fromEntries(NIGHT_MARKS) as Record<NightMark, string>;
 
@@ -70,7 +101,7 @@ export function NightChart({
   const used = new Set(nights.flatMap((night) => nightMarks(entries[night])));
 
   return (
-    <View style={{ gap: 2 }}>
+    <View style={{ gap: 4 }}>
       <View
         aria-hidden
         style={{ flexDirection: "row", alignItems: "flex-end", gap: 10 }}
@@ -116,7 +147,7 @@ export function NightChart({
               alignItems: "center",
               gap: 10,
               minHeight: 52,
-              paddingVertical: 6,
+              paddingVertical: 8,
               opacity: pressed ? 0.6 : logged ? 1 : 0.45,
             })}
           >
@@ -143,66 +174,65 @@ export function NightChart({
 
             <View style={{ flex: 1, gap: 6 }}>
               <View
-                style={{
-                  height: BAR_HEIGHT,
-                  borderRadius: BAR_HEIGHT / 2,
-                  backgroundColor: "rgba(255,255,255,0.06)",
-                  overflow: "hidden",
-                }}
+                style={{ flexDirection: "row", alignItems: "center", gap: 10 }}
               >
-                {/* Midnight and 8 am, faint, to read the times against. */}
-                {[0.25, 0.75].map((at) => (
-                  <View
-                    key={at}
-                    style={{
-                      position: "absolute",
-                      left: `${at * 100}%`,
-                      top: 0,
-                      bottom: 0,
-                      width: 1,
-                      backgroundColor: "rgba(255,255,255,0.12)",
-                    }}
-                  />
-                ))}
-                {bar ? (
-                  <View
-                    style={{
-                      position: "absolute",
-                      left: `${bar.start * 100}%`,
-                      width: `${Math.max(bar.end - bar.start, 0.02) * 100}%`,
-                      top: 0,
-                      bottom: 0,
-                      borderRadius: BAR_HEIGHT / 2,
-                      backgroundColor: accent,
-                      // A Night with time awake is not solid sleep.
-                      opacity: estimated ? 0.6 : 1,
-                    }}
-                  />
-                ) : null}
+                <View
+                  style={{
+                    flex: 1,
+                    height: BAR_HEIGHT,
+                    borderRadius: BAR_HEIGHT / 2,
+                    backgroundColor: "rgba(255,255,255,0.06)",
+                    overflow: "hidden",
+                  }}
+                >
+                  {/* Midnight and 8 am, faint, to read the times against. */}
+                  {[0.25, 0.75].map((at) => (
+                    <View
+                      key={at}
+                      style={{
+                        position: "absolute",
+                        left: `${at * 100}%`,
+                        top: 0,
+                        bottom: 0,
+                        width: 1,
+                        backgroundColor: "rgba(255,255,255,0.12)",
+                      }}
+                    />
+                  ))}
+                  {bar ? (
+                    <View
+                      style={{
+                        position: "absolute",
+                        left: `${bar.start * 100}%`,
+                        width: `${Math.max(bar.end - bar.start, 0.02) * 100}%`,
+                        top: 0,
+                        bottom: 0,
+                        borderRadius: BAR_HEIGHT / 2,
+                        backgroundColor: accent,
+                        // A Night with time awake is not solid sleep.
+                        opacity: estimated ? 0.6 : 1,
+                      }}
+                    />
+                  ) : null}
+                </View>
+                <Text
+                  style={{
+                    width: HOURS_WIDTH,
+                    textAlign: "right",
+                    fontFamily: font.semibold,
+                    fontSize: 16,
+                    color: bar ? accent : color.muted,
+                  }}
+                >
+                  {bar
+                    ? estimated
+                      ? `~${row.hours.replace("about ", "")}`
+                      : row.hours
+                    : "–"}
+                </Text>
               </View>
-              <Text
-                numberOfLines={1}
-                style={{ fontSize: 15, letterSpacing: 2, minHeight: 20 }}
-              >
-                {marks.map((mark) => MARK_ICONS[mark]).join("")}
-              </Text>
+              <MarkRow marks={marks} />
             </View>
-
-            <Text
-              style={{
-                width: HOURS_WIDTH,
-                textAlign: "right",
-                fontFamily: font.semibold,
-                fontSize: 16,
-                color: bar ? accent : color.muted,
-              }}
-            >
-              {bar
-                ? estimated
-                  ? `~${row.hours.replace("about ", "")}`
-                  : row.hours
-                : "–"}
-            </Text>
           </Pressable>
         );
       })}
@@ -220,12 +250,27 @@ export function NightChart({
             </Text>
           </Pressable>
           {keyOpen ? (
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
+            <View
+              style={{
+                flexDirection: "row",
+                flexWrap: "wrap",
+                columnGap: 14,
+                rowGap: 8,
+              }}
+            >
               {NIGHT_MARKS.filter(([mark]) => used.has(mark)).map(
                 ([mark, name]) => (
-                  <Text key={mark} style={{ ...mutedText, fontSize: 13 }}>
-                    {MARK_ICONS[mark]} {name}
-                  </Text>
+                  <View
+                    key={mark}
+                    style={{
+                      flexDirection: "row",
+                      alignItems: "center",
+                      gap: 6,
+                    }}
+                  >
+                    <MarkIcon mark={mark} size={16} />
+                    <Text style={{ ...mutedText, fontSize: 13 }}>{name}</Text>
+                  </View>
                 )
               )}
               <Text style={{ ...mutedText, fontSize: 13 }}>

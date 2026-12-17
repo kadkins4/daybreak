@@ -17,6 +17,7 @@ import {
   type SleepPatch,
   type SleepRange,
   type KnownSupplement,
+  type NightMark,
   type Supplement,
   type WakeReason,
 } from "@daybreak/core";
@@ -33,6 +34,7 @@ import { useSky } from "@/lib/sky";
 import { color, font } from "@/lib/ui";
 
 import { Icon } from "./Icon";
+import { MarkIcon } from "./MarkIcon";
 
 const PLACEHOLDER = "rgba(189,179,168,0.5)";
 
@@ -57,22 +59,28 @@ export const mutedText = {
 export function Field({
   name,
   hint,
+  mark,
   children,
 }: {
   name: string;
   hint?: string;
+  /** The icon this answer shows as in the list of Nights. */
+  mark?: NightMark;
   children: ReactNode;
 }) {
   return (
     <View style={{ gap: 6 }}>
-      <Text
-        style={{ fontFamily: font.medium, fontSize: 14, color: color.muted }}
-      >
-        {name}
-        {hint ? (
-          <Text style={{ fontFamily: font.regular }}> · {hint}</Text>
-        ) : null}
-      </Text>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+        {mark ? <MarkIcon mark={mark} size={16} /> : null}
+        <Text
+          style={{ fontFamily: font.medium, fontSize: 14, color: color.muted }}
+        >
+          {name}
+          {hint ? (
+            <Text style={{ fontFamily: font.regular }}> · {hint}</Text>
+          ) : null}
+        </Text>
+      </View>
       {children}
     </View>
   );
@@ -121,12 +129,14 @@ export function TextButton({
 /** One button in a row of choices. Pills size to their words and wrap. */
 function ChoiceButton({
   title,
+  mark,
   chosen,
   pill,
   role,
   onPress,
 }: {
   title: string;
+  mark?: NightMark;
   chosen: boolean;
   pill?: boolean;
   role: "radio" | "checkbox";
@@ -143,12 +153,15 @@ function ChoiceButton({
         minHeight: pill ? 44 : 48,
         borderRadius: pill ? 22 : 14,
         borderWidth: 1,
+        flexDirection: "row",
+        gap: 8,
         alignItems: "center",
         justifyContent: "center",
         borderColor: chosen ? accent(0.55) : color.border,
         backgroundColor: chosen ? accent(0.2) : "rgba(255,255,255,0.06)",
       }}
     >
+      {mark ? <MarkIcon mark={mark} size={18} /> : null}
       <Text
         style={{ fontFamily: font.medium, fontSize: 15, color: color.text }}
       >
@@ -170,7 +183,7 @@ function Choice<T extends string | number | boolean>({
   pill,
 }: {
   label: string;
-  options: readonly { value: T; title: string }[];
+  options: readonly { value: T; title: string; mark?: NightMark }[];
   value: T | null;
   onChange: (value: T | null) => void;
   pill?: boolean;
@@ -185,6 +198,7 @@ function Choice<T extends string | number | boolean>({
         <ChoiceButton
           key={String(option.value)}
           title={option.title}
+          mark={option.mark}
           chosen={value === option.value}
           pill={pill}
           role="radio"
@@ -203,7 +217,7 @@ function MultiChoice<T extends string>({
   onChange,
 }: {
   label: string;
-  options: readonly { value: T; title: string }[];
+  options: readonly { value: T; title: string; mark?: NightMark }[];
   value: readonly T[];
   onChange: (value: T[]) => void;
 }) {
@@ -215,6 +229,7 @@ function MultiChoice<T extends string>({
           <ChoiceButton
             key={option.value}
             title={option.title}
+            mark={option.mark}
             chosen={chosen}
             pill
             role="checkbox"
@@ -265,6 +280,12 @@ const YES_NO = [
   { value: true, title: "Yes" },
   { value: false, title: "No" },
 ] as const;
+
+/** Yes and No, with the icon the answer shows as in the list of Nights. */
+const yesNo = (yes?: NightMark, no?: NightMark) => [
+  { value: true, title: "Yes", mark: yes },
+  { value: false, title: "No", mark: no },
+];
 
 const HOURS = Array.from({ length: 24 }, (_, hour) => ({
   value: String(hour),
@@ -518,7 +539,7 @@ export function EveningForm({
         </View>
       </Field>
 
-      <Field name="Alcohol" hint="drinks this evening">
+      <Field name="Alcohol" mark="alcohol" hint="drinks this evening">
         <Choice
           label="Alcohol, drinks this evening"
           options={named(DRINK_COUNTS)}
@@ -548,13 +569,13 @@ export function EveningForm({
       <Field name="Screen-free wind-down" hint="15 to 20 minutes">
         <Choice
           label="Screen-free wind-down"
-          options={YES_NO}
+          options={yesNo("windDown")}
           value={entry?.windDown ?? null}
           onChange={(windDown) => save({ windDown })}
         />
       </Field>
 
-      <Field name="About the day">
+      <Field name="About the day" mark="dayNote">
         <SavedText
           label="About the day"
           value={entry?.dayNote ?? ""}
@@ -887,7 +908,7 @@ export function MorningForm({
       <Field name="Slept straight through">
         <Choice
           label="Slept straight through"
-          options={YES_NO}
+          options={yesNo("sleptThrough", "woke")}
           value={entry?.sleptThrough ?? null}
           onChange={(sleptThrough) =>
             onSave({
@@ -938,7 +959,11 @@ export function MorningForm({
           <Field name="What woke you">
             <MultiChoice<WakeReason>
               label="What woke you"
-              options={named(WAKE_REASONS)}
+              options={named(WAKE_REASONS).map((option) =>
+                option.value === "none"
+                  ? { ...option, mark: "noClearReason" as const }
+                  : option
+              )}
               value={reasons}
               onChange={(wakeReasons) =>
                 onSave({
@@ -966,8 +991,8 @@ export function MorningForm({
         <MultiChoice
           label="During the night"
           options={[
-            { value: "paralysis", title: "Sleep paralysis" },
-            { value: "dream", title: "Intense dream" },
+            { value: "paralysis", title: "Sleep paralysis", mark: "paralysis" },
+            { value: "dream", title: "Intense dream", mark: "dream" },
           ]}
           value={marks}
           onChange={(next) => {
@@ -1003,8 +1028,8 @@ export function MorningForm({
         <Choice
           label="Wake-up state"
           options={[
-            { value: "awake", title: "Wide awake" },
-            { value: "groggy", title: "Groggy" },
+            { value: "awake", title: "Wide awake", mark: "wideAwake" },
+            { value: "groggy", title: "Groggy", mark: "groggy" },
           ]}
           value={entry?.wakeState ?? null}
           onChange={(wakeState) => onSave({ wakeState })}
@@ -1024,8 +1049,6 @@ export function MorningForm({
   );
 }
 
-const ENERGY_FACES = { low: "😴", usual: "😐", high: "⚡" } as const;
-
 /** Later that day: afternoon energy and any nap. */
 export function AfternoonForm({ entry, onSave }: FormProps) {
   return (
@@ -1035,7 +1058,8 @@ export function AfternoonForm({ entry, onSave }: FormProps) {
           label="Afternoon energy"
           options={ENERGY_LEVELS.map(([value, title]) => ({
             value,
-            title: `${ENERGY_FACES[value]} ${title}`,
+            title,
+            mark: `energy-${value}` as const,
           }))}
           value={entry?.energy ?? null}
           onChange={(energy) => onSave({ energy })}
@@ -1045,7 +1069,7 @@ export function AfternoonForm({ entry, onSave }: FormProps) {
       <Field name="Nap">
         <Choice
           label="Nap"
-          options={YES_NO}
+          options={yesNo("nap")}
           value={entry?.napped ?? null}
           onChange={(napped) =>
             onSave({ napped, ...(napped ? {} : { napMinutes: null }) })
