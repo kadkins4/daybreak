@@ -22,24 +22,88 @@ import { mutedText } from "./SleepParts";
 type Spacing = "plain" | "bubble" | "border";
 const SPACING = (PARAMS.get("space") ?? "plain") as Spacing;
 
+type Fit = "wrap" | "shrink" | "compact" | "snake";
+const FIT = (PARAMS.get("fit") ?? "wrap") as Fit;
+
 /** One mark in a Night's row, with room around it. */
-function Mark({ mark }: { mark: NightMark }) {
-  const icon = <MarkIcon mark={mark} size={SPACING === "plain" ? 18 : 16} />;
+function Mark({ mark, box = 28 }: { mark: NightMark; box?: number }) {
+  const icon = (
+    <MarkIcon
+      mark={mark}
+      size={SPACING === "plain" ? 18 : Math.round(box * 0.58)}
+    />
+  );
   if (SPACING === "plain") return icon;
   return (
     <View
       style={{
-        width: 28,
-        height: 28,
+        width: box,
+        height: box,
         alignItems: "center",
         justifyContent: "center",
-        borderRadius: SPACING === "bubble" ? 14 : 8,
+        borderRadius: SPACING === "bubble" ? box / 2 : Math.round(box * 0.28),
         ...(SPACING === "bubble"
           ? { backgroundColor: color.chip }
           : { borderWidth: 1, borderColor: color.border }),
       }}
     >
       {icon}
+    </View>
+  );
+}
+
+/** A Night's marks, laid out to fit the width they have. */
+function MarkRow({ marks }: { marks: NightMark[] }) {
+  const [width, setWidth] = useState(0);
+  const plain = SPACING === "plain";
+  const fit = plain ? "wrap" : FIT;
+  let box = 28;
+  let gap = plain ? 12 : 6;
+  if (fit === "compact") {
+    box = 22;
+    gap = 4;
+  }
+  if (fit === "shrink" && width && marks.length) {
+    // Full size until they stop fitting, then smaller, down to 20.
+    gap = 4;
+    box = Math.max(
+      20,
+      Math.min(
+        28,
+        Math.floor((width - gap * (marks.length - 1)) / marks.length)
+      )
+    );
+  }
+  const lines: NightMark[][] = [];
+  if (fit === "snake" && width) {
+    const perLine = Math.max(1, Math.floor((width + gap) / (box + gap)));
+    for (let at = 0; at < marks.length; at += perLine) {
+      lines.push(marks.slice(at, at + perLine));
+    }
+  } else {
+    lines.push(marks);
+  }
+  return (
+    <View
+      onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
+      style={{ gap, minHeight: 20 }}
+    >
+      {lines.map((line, index) => (
+        <View
+          key={index}
+          style={{
+            // A snake runs back from the right on every second line.
+            flexDirection: index % 2 ? "row-reverse" : "row",
+            flexWrap: fit === "wrap" ? "wrap" : "nowrap",
+            alignItems: "center",
+            gap,
+          }}
+        >
+          {line.map((mark) => (
+            <Mark key={mark} mark={mark} box={box} />
+          ))}
+        </View>
+      ))}
     </View>
   );
 }
@@ -208,19 +272,7 @@ export function NightChart({
                     : "–"}
                 </Text>
               </View>
-              <View
-                style={{
-                  flexDirection: "row",
-                  flexWrap: "wrap",
-                  alignItems: "center",
-                  gap: SPACING === "plain" ? 12 : 6,
-                  minHeight: 20,
-                }}
-              >
-                {marks.map((mark) => (
-                  <Mark key={mark} mark={mark} />
-                ))}
-              </View>
+              <MarkRow marks={marks} />
             </View>
           </Pressable>
         );
