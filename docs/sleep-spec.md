@@ -61,6 +61,8 @@ Changed on 2026-12-17: the Day Note was added to the Evening Check, because he s
 
 Changed on 2026-12-17: supplements moved out of the Evening Check into their own card, because he takes them through the day. The name field lists the supplements he has taken before and brings back the last amount. Nothing changed in the database.
 
+Changed on 2026-12-17: the list of Nights became a chart with icons, so a run of Nights reads at a glance. Mood has no icon, since it is no longer asked; a Day Note has one.
+
 Changed on 2026-12-12: time awake, roughly when, and alcohol were added, because a Night with an hour awake in the middle showed the same hours as a Night slept through.
 
 Changed on 2026-11-30 after his first night with it: starting sleep position was removed (he shifts around and would not remember it), "paralysis or intense dreams" with its note became the two marks and the dreams text, and the 1 to 5 energy dip became three levels. The old database columns stay, unused.
@@ -83,7 +85,7 @@ Changed on 2026-11-30 after his first night with it: starting sleep position was
 ## Screens
 
 - **Today:** a full-width Sleep button under Morning Drive and Journey, with the due check as its second line.
-- **Sleep Log (`/sleep`):** one Night at a time. A header names it as the evening into the morning ("Sat 11/28 into Sun 11/29") with "Tonight", "Last night" or "An earlier Night" under it, and arrows to the Night before and after. Below it are that Night's Supplements card ("Sat 11/28, through the day") and its three checks in order, each saying when it is filled ("Sat 11/28, before bed", "Sun 11/29, on waking", "Sun 11/29, later that day"). It opens on the Night with the due check, with that check open. Then the Nights as a list, labelled the same way (times, hours, and marks for waking in the night, sleep paralysis, intense dream, groggy, energy and a Day Note). Tapping one shows that Night. A switch picks 7, 14, 30 or all Nights, and starts on 14. "All" goes back to the first Night with anything logged.
+- **Sleep Log (`/sleep`):** one Night at a time. A header names it as the evening into the morning ("Sat 11/28 into Sun 11/29") with "Tonight", "Last night" or "An earlier Night" under it, and arrows to the Night before and after. Below it are that Night's Supplements card ("Sat 11/28, through the day") and its three checks in order, each saying when it is filled ("Sat 11/28, before bed", "Sun 11/29, on waking", "Sun 11/29, later that day"). It opens on the Night with the due check, with that check open. Then the Nights as a chart, one row per Night: the evening's day and date, a bar from lights out to wake on an 8 pm to noon scale, the hours asleep ("~" when time awake was taken off), and a row of icons for slept through or woke, no clear reason, sleep paralysis, intense dream, wide awake or groggy, energy, nap, alcohol, wind-down and a Day Note. A "What the icons mean" button shows the key. The icons are for Kenny; the Doctor View keeps words. Tapping one shows that Night. A switch picks 7, 14, 30 or all Nights, and starts on 14. "All" goes back to the first Night with anything logged.
 - **Doctor View (`/sleep/doctor`):** the same 7, 14, 30 or all switch, opening on what the Sleep Log had chosen, then numbers across the Nights logged in that range (average hours asleep, with average hours in bed beside it once any Night has time awake, average lights-out and wake times, Nights with sleep paralysis, Nights with an intense dream, Nights groggy, Nights slept straight through, each reason for waking counted, Nights he got back to sleep easily, each energy level counted, Nights with a nap, Nights with alcohol, Nights with a wind-down, Nights with a Day Note), then the Appointment Notes box, then one card per logged Night, with its Day Note as "About the day". Print gives a black-on-white landscape page with the numbers, the notes and a table of every Night in the range, blank where nothing was logged. Share hands the same content over as text.
 
 ## Data
@@ -95,7 +97,7 @@ Changed on 2026-11-30 after his first night with it: starting sleep position was
 ## Out of scope
 
 - Reminders or notifications to fill a check.
-- Charts, scores, targets or advice.
+- Scores, targets or advice. The Sleep Log's own list of Nights is drawn as a chart for Kenny (changed 2026-12-17); the Doctor View stays as words and numbers.
 - CSV export.
 - A calendar view of Nights (parked in `docs/later.md`).
 - Linking a Night to that day's Habits on screen (the dates line up so this can come later).
