@@ -1,5 +1,4 @@
 import type { NightMark } from "@daybreak/core";
-import { Text } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
 import { color } from "@/lib/ui";
@@ -26,24 +25,6 @@ const PATHS: Record<NightMark, string> = {
   dayNote: "M5 3.5h10l4 4v13H5zM15 3.5v4h4M8.5 12h7M8.5 16h4.5",
 };
 
-/** The emoji for each mark, the first set Kenny used. */
-export const MARK_EMOJI: Record<NightMark, string> = {
-  sleptThrough: "🌙",
-  woke: "👀",
-  noClearReason: "❓",
-  paralysis: "🔒",
-  dream: "🌀",
-  wideAwake: "☀️",
-  groggy: "🥱",
-  "energy-low": "🪫",
-  "energy-usual": "🔋",
-  "energy-high": "⚡",
-  nap: "💤",
-  alcohol: "🍺",
-  windDown: "📵",
-  dayNote: "📝",
-};
-
 /** Good marks read green, marks worth a second look read amber. */
 const GOOD = "#a8d8a0";
 const WATCH = "#f2b880";
@@ -59,30 +40,13 @@ const TONE: Partial<Record<NightMark, string>> = {
   "energy-low": WATCH,
 };
 
-export type MarkStyle = "line" | "emoji";
-
-// SCREENSHOT-ONLY: pick the look from the address. Removed before merging.
-export const PARAMS = new URLSearchParams(
-  (globalThis as { location?: { search: string } }).location?.search ?? ""
-);
-export const MARK_STYLE = (PARAMS.get("icons") ?? "line") as MarkStyle;
-
 export function MarkIcon({
   mark,
   size = 18,
-  variant = MARK_STYLE,
 }: {
   mark: NightMark;
   size?: number;
-  variant?: MarkStyle;
 }) {
-  if (variant === "emoji") {
-    return (
-      <Text aria-hidden style={{ fontSize: size - 2, lineHeight: size + 2 }}>
-        {MARK_EMOJI[mark]}
-      </Text>
-    );
-  }
   return (
     <Svg
       width={size}
