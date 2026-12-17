@@ -181,7 +181,9 @@ describe("the Doctor View", () => {
       wakeCount: "few",
       wakeReasons: ["none", "paralysis"],
       backToSleep: false,
+      // Mood is no longer asked, but Nights that have one still load.
       mood: "frustrated",
+      dayNote: "13-hour shift, stressed all day",
     }),
     entry("2026-11-28", {
       windDown: false,
@@ -192,6 +194,7 @@ describe("the Doctor View", () => {
       noCaffeine: true,
       sleptThrough: true,
       mood: "fine",
+      dayNote: "  ",
     }),
     entry("2026-11-27"),
   ];
@@ -241,12 +244,14 @@ describe("the Doctor View", () => {
       paralysis: 1,
       noise: 0,
     });
-    expect(numbers.moods).toMatchObject({ frustrated: 1, fine: 1, anxious: 0 });
+    // A blank note does not count.
+    expect(numbers.dayNotes).toBe(1);
     const lines = Object.fromEntries(sleepNumberLines(numbers));
     expect(lines["Reasons for waking in the night"]).toBe(
       "Sleep paralysis 1, No clear reason 1"
     );
-    expect(lines["Mood on waking"]).toBe("Fine 1, Frustrated 1");
+    expect(lines["Mood on waking"]).toBeUndefined();
+    expect(lines["Nights with a note about the day"]).toBe("1");
   });
 
   it("gives nulls when nothing is logged", () => {
@@ -270,7 +275,7 @@ describe("the Doctor View", () => {
       supplements: "L-theanine 200 mg at 10:00 PM",
       nightWakings:
         "Woke a few times. Sleep paralysis, No clear reason. Back to sleep easily: no",
-      mood: "Frustrated",
+      dayNote: "13-hour shift, stressed all day",
     });
     expect(sleepRow("2026-11-28", nights[1]).caffeine).toBe("None");
     expect(sleepRow("2026-11-27", undefined).hours).toBe("");
@@ -291,6 +296,8 @@ describe("the Doctor View", () => {
     expect(text).toContain("Ask about a sleep study.");
     expect(text).toContain("Sat 11/28 into Sun 11/29");
     expect(text).not.toContain("into Fri 11/27");
+    expect(text).toContain("About the day: 13-hour shift, stressed all day");
+    expect(text).not.toContain("Mood");
   });
 });
 

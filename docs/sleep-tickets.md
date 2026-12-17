@@ -1,6 +1,6 @@
 # Sleep Log Tickets
 
-Seven tickets that build `docs/sleep-spec.md`. All seven are built. Tickets 3 to 5 were checked on a laptop at phone width, signed out, with made-up entries held on the screen. They still need Kenny's run through signed in on his phone: an entry reaching the backend and a second screen, the time pickers by touch, and Print and Share from the home screen app.
+Nine tickets that build `docs/sleep-spec.md`. All nine are built. Tickets 3 to 5 were checked on a laptop at phone width, signed out, with made-up entries held on the screen. They still need Kenny's run through signed in on his phone: an entry reaching the backend and a second screen, the time pickers by touch, and Print and Share from the home screen app.
 
 ### 1. Night and sleep maths (done)
 
@@ -49,3 +49,9 @@ After Kenny's second look. No Save button: each answer saves itself, and the two
 The Morning Check asks how long he was awake in the night, as a rough choice, and roughly when, in his words. Hours then show time in bed and time asleep, and the asleep figure says "about" everywhere. The Evening Check asks about alcohol: how many drinks and when the last one was. Both show on the Doctor View and in print.
 
 - **Done when:** a Night in bed 10:30 PM to 6:30 AM with an hour awake shows "In bed 8.0 hrs, asleep about 7.0 hrs", and the Doctor View counts the Nights with alcohol.
+
+### 9. The Day Note (done)
+
+After Kenny stopped logging during a stressful stretch. The Evening Check gets "About the day", a free-text Day Note, so an unusual day ("13-hour shift, stressed all day") is logged with its context. It shows in the closed Evening Check, as a mark in the list of Nights, and as "About the day" on the Doctor View, in print and in the shared text, with a count of Nights that have one. Mood on waking is removed. The "optional" and "pick any" hints come off the fields.
+
+- **Done when:** a Day Note typed on an earlier Night survives a reload and shows on that Night's Doctor View card, and mood is asked nowhere.

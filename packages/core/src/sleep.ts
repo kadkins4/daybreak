@@ -35,12 +35,6 @@ export const WAKE_REASONS: readonly [WakeReason, string][] = [
   ["none", "No clear reason"],
   ["other", "Other"],
 ];
-export const WAKE_MOODS: readonly [WakeMood, string][] = [
-  ["refreshed", "Refreshed"],
-  ["fine", "Fine"],
-  ["frustrated", "Frustrated"],
-  ["anxious", "Anxious"],
-];
 
 /**
  * How long he was awake in the night, all wakings together, as a rough
@@ -84,6 +78,11 @@ export interface SleepEntry {
   /** Drinks that evening: 0 to 3, where 3 means three or more. */
   alcoholDrinks: number | null;
   lastAlcohol: number | null;
+  /**
+   * Anything about the day before this Night, in his words, e.g. "13-hour
+   * shift, stressed all day". It marks a Night as an unusual one.
+   */
+  dayNote: string | null;
   /** No longer asked. Kept so Nights that have it still load. */
   position: SleepPosition | null;
   // Morning Check
@@ -107,6 +106,7 @@ export interface SleepEntry {
   awakeMinutes: number | null;
   /** Roughly when he woke, in his words, e.g. "2am, 4:30". */
   wakeTimes: string | null;
+  /** Mood on waking. No longer asked: wake-up state covers it. */
   mood: WakeMood | null;
   // Afternoon Check
   /** The first form of the question, 1 to 5. No longer asked. */
@@ -114,6 +114,7 @@ export interface SleepEntry {
   energy: Energy | null;
   napped: boolean | null;
   napMinutes: number | null;
+  /** Anything else about the Night itself, asked in the Morning Check. */
   note: string | null;
 }
 
@@ -129,6 +130,7 @@ export function emptySleepEntry(day: DayKey): SleepEntry {
     supplements: null,
     alcoholDrinks: null,
     lastAlcohol: null,
+    dayNote: null,
     position: null,
     lightsOut: null,
     wake: null,
@@ -404,8 +406,8 @@ export interface SleepNumbers {
   backToSleep: Tally;
   /** How many Nights each reason for waking was marked. */
   wakeReasons: Record<WakeReason, number>;
-  /** How many Nights each mood was picked. */
-  moods: Record<WakeMood, number>;
+  /** How many Nights have a note about the day. */
+  dayNotes: number;
 }
 
 const mean = (values: number[]) =>
@@ -447,12 +449,6 @@ export function sleepNumbers(entries: readonly SleepEntry[]): SleepNumbers {
       woke.filter((entry) => entry.wakeReasons?.includes(reason)).length,
     ])
   ) as Record<WakeReason, number>;
-  const moods = Object.fromEntries(
-    WAKE_MOODS.map(([mood]) => [
-      mood,
-      logged.filter((entry) => entry.mood === mood).length,
-    ])
-  ) as Record<WakeMood, number>;
   const averageSlept = mean(slept);
   return {
     nights: logged.length,
@@ -486,7 +482,7 @@ export function sleepNumbers(entries: readonly SleepEntry[]): SleepNumbers {
     sleptThrough: tally(logged.map((entry) => entry.sleptThrough)),
     backToSleep: tally(woke.map((entry) => entry.backToSleep)),
     wakeReasons,
-    moods,
+    dayNotes: logged.filter((entry) => entry.dayNote?.trim()).length,
   };
 }
 
@@ -566,7 +562,8 @@ export interface SleepRow {
   windDown: string;
   supplements: string;
   nightWakings: string;
-  mood: string;
+  /** His note about the day before the Night. */
+  dayNote: string;
   note: string;
 }
 
@@ -615,7 +612,7 @@ export function sleepRow(day: DayKey, entry: SleepEntry | undefined): SleepRow {
       )
       .join("; "),
     nightWakings: nightWakings(e),
-    mood: nameOf(WAKE_MOODS, e.mood),
+    dayNote: e.dayNote ?? "",
     note: e.note ?? "",
   };
 }
@@ -679,11 +676,14 @@ export function sleepNumberLines(numbers: SleepNumbers): [string, string][] {
         ? ""
         : `${numbers.backToSleep.yes} of ${numbers.backToSleep.answered} nights woken`,
     ],
-    ["Mood on waking", counted(WAKE_MOODS, numbers.moods)],
     ["Afternoon energy", counted(ENERGY_LEVELS, numbers.energy)],
     ["Napped", of(numbers.napped)],
     ["Alcohol in the evening", of(numbers.alcohol)],
     ["Screen-free wind-down", of(numbers.windDown)],
+    [
+      "Nights with a note about the day",
+      numbers.dayNotes === 0 ? "" : String(numbers.dayNotes),
+    ],
   ];
   return lines.filter(([, value]) => value !== "");
 }
@@ -713,13 +713,13 @@ export function sleepReportText(
       ["Dreams", row.dreams],
       ["Wake-up state", row.wakeState],
       ["Night wakings", row.nightWakings],
-      ["Mood on waking", row.mood],
       ["Afternoon energy", row.energy],
       ["Nap", row.nap],
       ["Last caffeine", row.caffeine],
       ["Alcohol", row.alcohol],
       ["Wind-down", row.windDown],
       ["Supplements", row.supplements],
+      ["About the day", row.dayNote],
       ["Note", row.note],
     ];
     out.push(

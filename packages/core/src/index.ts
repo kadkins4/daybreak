@@ -98,7 +98,6 @@ export {
   ENERGY_LEVELS,
   SLEEP_RANGES,
   WAKE_COUNTS,
-  WAKE_MOODS,
   WAKE_REASONS,
   applySleepPatches,
   checkFilled,
