@@ -58,10 +58,14 @@ One entry in the Sleep Log, stored by the date he wakes up and shown as the even
 _Avoid_: sleep session, day (for a sleep entry)
 
 **Evening Check**:
-The part of a Night filled before bed: last caffeine, alcohol and wind-down. Supplements have their own card on the Night, for everything taken through the day before the sleep.
+The part of a Night filled before bed: last caffeine, alcohol, wind-down and the Day Note. Supplements have their own card on the Night, for everything taken through the day before the sleep.
+
+**Day Note**:
+A line or two in the Evening Check about the day before a Night, in his words ("13-hour shift, stressed all day"). It marks a Night as unusual, so it can be logged and still read in context. Shown on the Doctor View as "About the day".
+_Avoid_: journal, diary
 
 **Morning Check**:
-The part of a Night filled on waking: lights-out and wake times, night wakings, sleep paralysis or an intense dream, wake-up state, mood and a note.
+The part of a Night filled on waking: lights-out and wake times, night wakings, sleep paralysis or an intense dream, wake-up state and a note about the night.
 
 **Afternoon Check**:
 The part of a Night filled later that day: afternoon energy and any nap.

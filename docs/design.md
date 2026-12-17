@@ -32,7 +32,7 @@ Designed at 1280 by 720, landscape. Padding 32, gaps 20.
   - **Right:** one row per Habit, sharing the height equally, then Morning
     Drive and Journey as two small buttons side by side, then the Sleep
     button at full width.
-- **Habit row:** a round icon chip, the name (19 px, semibold), a status line
+- **Habit row:** a round icon chip, the label (19 px, semibold), a status line
   ("2 of 4", "Done", or the habit's note), a segmented progress bar for
   increment Habits, and the streak at the right.
 
@@ -46,14 +46,16 @@ order:
    ring at this size, only dots.
 3. Morning Drive and Journey, side by side, then the Sleep button at full
    width. Its second line says which check is due.
-4. Habits as small squares, four across: icon chip, short name, progress.
+4. Habits as small squares, four across: icon chip, label, progress.
 5. Top three Tasks.
 6. Up next events.
 
 The dial, the two buttons and the habit squares fit on the first screen.
 
-Habit squares need a short name ("Walk", "Face"), so a Habit has an optional
-short name that falls back to its full name.
+Habit rows and squares show a label: the Habit's short name in capitals, one
+word each ("WORKOUT", "WATER", "WALK", "FACE"). A Habit has an optional short
+name that falls back to its full name. The rest of the full name ("20+
+minutes") still shows as the note on the status line.
 
 ## The Sun Dial
 

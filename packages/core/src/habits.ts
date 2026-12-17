@@ -21,6 +21,11 @@ export function habitShortName(
   return habit.shortName?.trim() || habit.name;
 }
 
+/** The label on Today's rows and squares: the short name in capitals. */
+export function habitLabel(habit: Pick<Habit, "name" | "shortName">): string {
+  return habitShortName(habit).toUpperCase();
+}
+
 /**
  * Splits a Habit's name into a title and a note for the wide rows:
  * "Morning walk, 5+ minutes" becomes "Morning walk" and "5+ minutes", and
