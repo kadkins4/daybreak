@@ -49,3 +49,9 @@ After Kenny's second look. No Save button: each answer saves itself, and the two
 The Morning Check asks how long he was awake in the night, as a rough choice, and roughly when, in his words. Hours then show time in bed and time asleep, and the asleep figure says "about" everywhere. The Evening Check asks about alcohol: how many drinks and when the last one was. Both show on the Doctor View and in print.
 
 - **Done when:** a Night in bed 10:30 PM to 6:30 AM with an hour awake shows "In bed 8.0 hrs, asleep about 7.0 hrs", and the Doctor View counts the Nights with alcohol.
+
+### 9. Quarter-hour times (done)
+
+After Kenny's third look. Every time field in the Sleep Log moves in 15 minutes: an hour picker, then :00, :15, :30 or :45, so a phone opens two short wheels instead of sixty minutes. A time saved to the minute before shows at its nearest quarter hour and stays as saved until he changes it. The starting guesses for lights out and waking sit on a quarter hour.
+
+- **Done when:** lights out can be set to 11:45 PM with two short picks, and a Night saved at 11:07 PM shows 11:00 PM in the field.
