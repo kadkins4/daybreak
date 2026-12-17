@@ -16,25 +16,33 @@ import { Pressable, Text, View } from "react-native";
 
 import { color, font } from "@/lib/ui";
 
+import { MarkIcon, PARAMS } from "./MarkIcon";
 import { mutedText } from "./SleepParts";
 
-/** The icon for each mark. Kenny reads these; the Doctor View uses words. */
-export const MARK_ICONS: Record<NightMark, string> = {
-  sleptThrough: "🌙",
-  woke: "👀",
-  noClearReason: "❓",
-  paralysis: "🔒",
-  dream: "🌀",
-  wideAwake: "☀️",
-  groggy: "🥱",
-  "energy-low": "🪫",
-  "energy-usual": "🔋",
-  "energy-high": "⚡",
-  nap: "💤",
-  alcohol: "🍺",
-  windDown: "📵",
-  dayNote: "📝",
-};
+type Spacing = "plain" | "bubble" | "border";
+const SPACING = (PARAMS.get("space") ?? "plain") as Spacing;
+
+/** One mark in a Night's row, with room around it. */
+function Mark({ mark }: { mark: NightMark }) {
+  const icon = <MarkIcon mark={mark} size={SPACING === "plain" ? 18 : 16} />;
+  if (SPACING === "plain") return icon;
+  return (
+    <View
+      style={{
+        width: 28,
+        height: 28,
+        alignItems: "center",
+        justifyContent: "center",
+        borderRadius: SPACING === "bubble" ? 14 : 8,
+        ...(SPACING === "bubble"
+          ? { backgroundColor: color.chip }
+          : { borderWidth: 1, borderColor: color.border }),
+      }}
+    >
+      {icon}
+    </View>
+  );
+}
 
 const MARK_NAMES = Object.fromEntries(NIGHT_MARKS) as Record<NightMark, string>;
 
@@ -70,7 +78,7 @@ export function NightChart({
   const used = new Set(nights.flatMap((night) => nightMarks(entries[night])));
 
   return (
-    <View style={{ gap: 2 }}>
+    <View style={{ gap: SPACING === "plain" ? 6 : 4 }}>
       <View
         aria-hidden
         style={{ flexDirection: "row", alignItems: "flex-end", gap: 10 }}
@@ -116,7 +124,7 @@ export function NightChart({
               alignItems: "center",
               gap: 10,
               minHeight: 52,
-              paddingVertical: 6,
+              paddingVertical: 8,
               opacity: pressed ? 0.6 : logged ? 1 : 0.45,
             })}
           >
@@ -143,66 +151,77 @@ export function NightChart({
 
             <View style={{ flex: 1, gap: 6 }}>
               <View
+                style={{ flexDirection: "row", alignItems: "center", gap: 10 }}
+              >
+                <View
+                  style={{
+                    flex: 1,
+                    height: BAR_HEIGHT,
+                    borderRadius: BAR_HEIGHT / 2,
+                    backgroundColor: "rgba(255,255,255,0.06)",
+                    overflow: "hidden",
+                  }}
+                >
+                  {/* Midnight and 8 am, faint, to read the times against. */}
+                  {[0.25, 0.75].map((at) => (
+                    <View
+                      key={at}
+                      style={{
+                        position: "absolute",
+                        left: `${at * 100}%`,
+                        top: 0,
+                        bottom: 0,
+                        width: 1,
+                        backgroundColor: "rgba(255,255,255,0.12)",
+                      }}
+                    />
+                  ))}
+                  {bar ? (
+                    <View
+                      style={{
+                        position: "absolute",
+                        left: `${bar.start * 100}%`,
+                        width: `${Math.max(bar.end - bar.start, 0.02) * 100}%`,
+                        top: 0,
+                        bottom: 0,
+                        borderRadius: BAR_HEIGHT / 2,
+                        backgroundColor: accent,
+                        // A Night with time awake is not solid sleep.
+                        opacity: estimated ? 0.6 : 1,
+                      }}
+                    />
+                  ) : null}
+                </View>
+                <Text
+                  style={{
+                    width: HOURS_WIDTH,
+                    textAlign: "right",
+                    fontFamily: font.semibold,
+                    fontSize: 16,
+                    color: bar ? accent : color.muted,
+                  }}
+                >
+                  {bar
+                    ? estimated
+                      ? `~${row.hours.replace("about ", "")}`
+                      : row.hours
+                    : "–"}
+                </Text>
+              </View>
+              <View
                 style={{
-                  height: BAR_HEIGHT,
-                  borderRadius: BAR_HEIGHT / 2,
-                  backgroundColor: "rgba(255,255,255,0.06)",
-                  overflow: "hidden",
+                  flexDirection: "row",
+                  flexWrap: "wrap",
+                  alignItems: "center",
+                  gap: SPACING === "plain" ? 12 : 6,
+                  minHeight: 20,
                 }}
               >
-                {/* Midnight and 8 am, faint, to read the times against. */}
-                {[0.25, 0.75].map((at) => (
-                  <View
-                    key={at}
-                    style={{
-                      position: "absolute",
-                      left: `${at * 100}%`,
-                      top: 0,
-                      bottom: 0,
-                      width: 1,
-                      backgroundColor: "rgba(255,255,255,0.12)",
-                    }}
-                  />
+                {marks.map((mark) => (
+                  <Mark key={mark} mark={mark} />
                 ))}
-                {bar ? (
-                  <View
-                    style={{
-                      position: "absolute",
-                      left: `${bar.start * 100}%`,
-                      width: `${Math.max(bar.end - bar.start, 0.02) * 100}%`,
-                      top: 0,
-                      bottom: 0,
-                      borderRadius: BAR_HEIGHT / 2,
-                      backgroundColor: accent,
-                      // A Night with time awake is not solid sleep.
-                      opacity: estimated ? 0.6 : 1,
-                    }}
-                  />
-                ) : null}
               </View>
-              <Text
-                numberOfLines={1}
-                style={{ fontSize: 15, letterSpacing: 2, minHeight: 20 }}
-              >
-                {marks.map((mark) => MARK_ICONS[mark]).join("")}
-              </Text>
             </View>
-
-            <Text
-              style={{
-                width: HOURS_WIDTH,
-                textAlign: "right",
-                fontFamily: font.semibold,
-                fontSize: 16,
-                color: bar ? accent : color.muted,
-              }}
-            >
-              {bar
-                ? estimated
-                  ? `~${row.hours.replace("about ", "")}`
-                  : row.hours
-                : "–"}
-            </Text>
           </Pressable>
         );
       })}
@@ -220,12 +239,27 @@ export function NightChart({
             </Text>
           </Pressable>
           {keyOpen ? (
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
+            <View
+              style={{
+                flexDirection: "row",
+                flexWrap: "wrap",
+                columnGap: 14,
+                rowGap: 8,
+              }}
+            >
               {NIGHT_MARKS.filter(([mark]) => used.has(mark)).map(
                 ([mark, name]) => (
-                  <Text key={mark} style={{ ...mutedText, fontSize: 13 }}>
-                    {MARK_ICONS[mark]} {name}
-                  </Text>
+                  <View
+                    key={mark}
+                    style={{
+                      flexDirection: "row",
+                      alignItems: "center",
+                      gap: 6,
+                    }}
+                  >
+                    <MarkIcon mark={mark} size={16} />
+                    <Text style={{ ...mutedText, fontSize: 13 }}>{name}</Text>
+                  </View>
                 )
               )}
               <Text style={{ ...mutedText, fontSize: 13 }}>
