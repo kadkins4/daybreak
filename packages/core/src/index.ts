@@ -32,6 +32,7 @@ export {
   countAfterTap,
   currentStreak,
   doneDaysFor,
+  habitLabel,
   habitShortName,
   habitTitleAndNote,
   isDone,
