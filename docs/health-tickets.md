@@ -16,21 +16,21 @@ The sunrise plays at half its old length. It still waits on the horizon until To
 
 - **Done when:** Today is on screen in under 3 seconds once loaded.
 
-### 3. The day's data
+### 3. The day's data (done)
 
 Weight and food by day, the fourth energy level and the "not my own bed" mark, as a migration, with the same saving and offline rules as the Sleep Log. The rule for which row each part of a day is saved on, with tests.
 
 - **Done when:** drinks logged on the 23rd are on the Night of the 24th, and every earlier Night reads as before.
 
-### 4. The Log screen
+### 4. The Log screen (done)
 
-The five parts of the day in order, the note box, and the check before saving. It replaces the Sleep Log's forms. The layout is one of the options still being chosen.
+One list from waking to bed, the note box, and the check before saving. A row opens where it stands. It replaces the Sleep Log's forms; `/sleep` keeps past Nights and the way to the Doctor View.
 
 - **Done when:** a whole day can be filled without leaving its page, and a spoken morning is saved in one tap after checking.
 
-### 5. Today's new layout
+### 5. Today's new layout (done)
 
-The chosen home layout. Top three, Up next and Morning Drive are hidden until they work.
+The day's moments as icons on the Sun Dial, the Weekly Target as four dots beside it, the note box and the Log. Top three, Up next and Morning Drive are hidden until they work.
 
 - **Done when:** the Log is one tap from Today on a phone and on a wide screen.
 
@@ -38,7 +38,7 @@ The chosen home layout. Top three, Up next and Morning Drive are hidden until th
 
 ### 6. Workouts and the week
 
-Make, edit and order Workouts, and set which one falls on which day.
+Make, edit and order Workouts, and set which one falls on which day. Until then a workout in the Log is a name, a start and a length.
 
 ### 7. Doing a workout
 

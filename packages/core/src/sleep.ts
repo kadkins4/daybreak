@@ -12,9 +12,10 @@ export type WakeReason =
   | "paralysis"
   | "none"
   | "other";
-export type Energy = "low" | "usual" | "high";
+export type Energy = "low" | "bitLow" | "usual" | "high";
 export const ENERGY_LEVELS: readonly [Energy, string][] = [
   ["low", "Low"],
+  ["bitLow", "A bit low"],
   ["usual", "Usual"],
   ["high", "High"],
 ];
@@ -114,6 +115,8 @@ export interface SleepEntry {
   energy: Energy | null;
   napped: boolean | null;
   napMinutes: number | null;
+  /** True when the Night was not in the usual bed. */
+  away: boolean | null;
   /** Anything else about the Night itself, asked in the Morning Check. */
   note: string | null;
 }
@@ -151,6 +154,7 @@ export function emptySleepEntry(day: DayKey): SleepEntry {
     energy: null,
     napped: null,
     napMinutes: null,
+    away: null,
     note: null,
   };
 }
@@ -303,42 +307,20 @@ export function checkFilled(
   return entry.energy !== null || entry.napped !== null;
 }
 
-/** True when any check of a Night has been filled. */
+/**
+ * True when anything about a Night has been filled. The Log fills the
+ * evening in pieces, so any one of its answers counts.
+ */
 export function nightLogged(entry: SleepEntry | undefined): boolean {
+  if (!entry) return false;
   return (
     checkFilled(entry, "evening") ||
+    entry.alcoholDrinks !== null ||
+    entry.noCaffeine !== null ||
+    entry.lastCaffeine !== null ||
+    Boolean(entry.dayNote?.trim()) ||
     checkFilled(entry, "morning") ||
     checkFilled(entry, "afternoon")
-  );
-}
-
-/** The check to fill next and the Night it goes on, or null when none is. */
-export function dueCheck(
-  moment: Date,
-  timeZone: string,
-  entryFor: (day: DayKey) => SleepEntry | undefined
-): { check: SleepCheck; day: DayKey } | null {
-  const minutes = minutesIntoDay(moment, timeZone);
-  const today = nightForMorning(moment, timeZone);
-  const tonight = nightForEvening(moment, timeZone);
-  const unfilled = (check: SleepCheck, day: DayKey) =>
-    checkFilled(entryFor(day), check) ? null : { check, day };
-
-  if (minutes < NOON) {
-    const morning = unfilled("morning", today);
-    // Still up after midnight and not checked in yet: bed comes first.
-    if (morning && minutes < 3 * 60)
-      return unfilled("evening", today) ?? morning;
-    return morning;
-  }
-  if (minutes >= 18 * 60) {
-    const evening = unfilled("evening", tonight);
-    if (evening) return evening;
-  }
-  return (
-    unfilled("morning", today) ??
-    unfilled("afternoon", today) ??
-    unfilled("evening", tonight)
   );
 }
 
@@ -677,7 +659,9 @@ export function sleepRow(day: DayKey, entry: SleepEntry | undefined): SleepRow {
       .join("; "),
     nightWakings: nightWakings(e),
     dayNote: e.dayNote ?? "",
-    note: e.note ?? "",
+    note: [e.away ? "Not in own bed" : "", e.note ?? ""]
+      .filter(Boolean)
+      .join(". "),
   };
 }
 
@@ -822,6 +806,7 @@ export const NIGHT_MARKS: readonly [NightMark, string][] = [
   ["wideAwake", "Woke wide awake"],
   ["groggy", "Woke groggy"],
   ["energy-low", "Energy low"],
+  ["energy-bitLow", "Energy a bit low"],
   ["energy-usual", "Energy usual"],
   ["energy-high", "Energy high"],
   ["nap", "Nap"],

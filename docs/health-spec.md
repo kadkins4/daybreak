@@ -32,6 +32,8 @@ Terms in capitals are defined in `GLOSSARY.md`.
 
 Supplements, caffeine, drinks, wind-down and the Day Note stay on the Night that follows them, as they are now. Nothing already logged moves, and the Doctor View reads as it does today.
 
+- The Log is one list, waking to bed. A row with a time sits at that time; an empty one waits at its usual time. One row is marked as next: last night first, then whatever came due last.
+- A walk or workout in the Log ticks its Habit.
 - A part of the day that has not come yet is quiet, but can still be filled.
 - After midnight and before 4:00 am the Log still shows the day being finished. A wake-up time always goes to the calendar date, because an early morning is not a late night.
 - Energy has four levels: low, a bit low, usual, high.
@@ -59,6 +61,7 @@ Supplements, caffeine, drinks, wind-down and the Day Note stay on the Night that
 - A number of sessions in a week, Monday to Sunday.
 - Weeks met in a row make a run. A Freeze keeps the run through a missed week, and the week is shown as frozen, not as met.
 - No red, and no daily streak for training.
+- Four sessions for now. On Today they are dots beside the Sun Dial, two on each side, with no words. A day with only its Workout Habit ticked counts as one.
 
 ## Health
 

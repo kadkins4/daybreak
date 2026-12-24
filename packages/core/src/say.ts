@@ -4,8 +4,7 @@
  * leaves the screen. It never guesses a value that was not said, and hands
  * back every part it could not read, so nothing is lost.
  */
-
-export type SaidEnergy = "low" | "bitLow" | "usual" | "high";
+import type { Energy } from "./sleep";
 
 /** Clock times are minutes since midnight. */
 export type SaidFact =
@@ -16,9 +15,9 @@ export type SaidFact =
   | { kind: "alcohol"; drinks: number }
   | { kind: "caffeine"; last: number | null; none: boolean }
   | { kind: "weight"; pounds: number }
-  | { kind: "energy"; level: SaidEnergy }
-  | { kind: "walk"; minutes: number | null }
-  | { kind: "workout"; name: string; minutes: number | null };
+  | { kind: "energy"; level: Energy }
+  | { kind: "walk"; minutes: number | null; at?: number }
+  | { kind: "workout"; name: string; minutes: number | null; at?: number };
 
 export interface Said {
   /** One of each kind, the last one said, except walks and workouts. */
@@ -110,7 +109,7 @@ const readSleep: Reader = (clause) => {
   const bed =
     both?.[1] ??
     new RegExp(
-      String.raw`\b(?:went to (?:sleep|bed)|(?:fell|was) asleep|(?:got )?in bed|lights out)\s+(?:was\s+)?${AT}${TIME}`
+      String.raw`\b(?:went to (?:sleep|bed)|(?:(?:fell|was) )?asleep|(?:got )?in bed|lights out)\s+(?:was\s+)?${AT}${TIME}`
     ).exec(clause)?.[1];
   const up =
     both?.[2] ??
@@ -178,7 +177,7 @@ const readWeight: Reader = (clause) => {
 
 const readEnergy: Reader = (clause) => {
   if (!/\benergy\b/.test(clause) || /energy drink/.test(clause)) return null;
-  const level: SaidEnergy | null =
+  const level: Energy | null =
     /\b(?:a (?:little|bit)(?: bit)?|slightly|kind of|kinda) (?:low|lower)\b|\blower than (?:usual|normal)\b/.test(
       clause
     )
@@ -195,10 +194,22 @@ const readEnergy: Reader = (clause) => {
   return level ? [{ kind: "energy", level }] : null;
 };
 
+/** "At 6 pm". An hour that could be morning or evening is not guessed. */
+function readStart(clause: string): number | null {
+  const time = new RegExp(String.raw`\bat\s+${ABOUT}${TIME}`).exec(clause)?.[1];
+  if (!time) return null;
+  const sure = /[ap]\.?m|noon|midnight|^(?:12|[1-4])(?!\d)|^1[3-9]|^2\d/;
+  return sure.test(time) ? readTime(time, () => "pm") : null;
+}
+
 const readMovement: Reader = (clause) => {
   if (NOT.test(clause)) return null;
   const minutes = readSpan(clause);
-  if (/\b(?:walk|walked)\b/.test(clause)) return [{ kind: "walk", minutes }];
+  const start = readStart(clause);
+  const at = start === null ? {} : { at: start };
+  if (/\b(?:walk|walked)\b/.test(clause)) {
+    return [{ kind: "walk", minutes, ...at }];
+  }
   const named = /\b(?:workout|lift) ([a-z])\b(?!')/.exec(clause);
   const name = named
     ? `Workout ${named[1].toUpperCase()}`
@@ -213,7 +224,7 @@ const readMovement: Reader = (clause) => {
               )
             ? "Workout"
             : null;
-  return name ? [{ kind: "workout", name, minutes }] : null;
+  return name ? [{ kind: "workout", name, minutes, ...at }] : null;
 };
 
 const READERS: Reader[] = [

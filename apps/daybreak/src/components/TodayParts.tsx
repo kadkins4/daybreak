@@ -1,85 +1,58 @@
 import {
+  WEEKLY_TARGET,
   airportFor,
-  deviceTimeZone,
-  dueCheck,
   formatFlightTime,
-  nightForMorning,
+  formatHours,
   secondsFlownAt,
-  sleepLine,
+  sleepHours,
+  type DayKey,
+  type LogRow,
 } from "@daybreak/core";
 import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { flightNow } from "@/lib/clock";
 import { useJourneys } from "@/lib/journey";
 import { useSky } from "@/lib/sky";
 import { useSleep } from "@/lib/sleep";
-import { color, font, label, tile } from "@/lib/ui";
+import { color, font, tile } from "@/lib/ui";
 
 import { Icon, type IconName } from "./Icon";
 
-/** A tile that holds its place until its milestone arrives. */
-export function PlaceholderTile({
-  title,
-  message,
-  minHeight,
-}: {
-  title: string;
-  message: string;
-  minHeight?: number;
-}) {
-  return (
-    <View
-      style={[tile(28), { padding: 22, flexGrow: 1, flexBasis: 0, minHeight }]}
-    >
-      <Text style={label}>{title}</Text>
-      <View style={{ flexGrow: 1, justifyContent: "center" }}>
-        <Text
-          style={{
-            fontFamily: font.regular,
-            fontSize: 15,
-            lineHeight: 21,
-            color: color.muted,
-          }}
-        >
-          {message}
-        </Text>
-      </View>
-    </View>
-  );
-}
-
-/** A button for something that is not built yet. */
-export function ComingButton({
-  name,
-  spokenName,
+/** A button to another screen, with a line on what is waiting there. */
+function PlaceButton({
   icon,
-  filled,
+  title,
+  detail,
+  lit,
+  onPress,
 }: {
-  name: string;
-  spokenName: string;
   icon: IconName;
-  filled?: boolean;
+  title: string;
+  detail?: string;
+  /** Fills the icon chip, when something is on or due. */
+  lit?: boolean;
+  onPress: () => void;
 }) {
   const { accent } = useSky();
   return (
-    <View
+    <Pressable
+      onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${spokenName}, not available yet`}
-      accessibilityState={{ disabled: true }}
-      aria-disabled
-      style={[
+      accessibilityLabel={detail ? `${title}. ${detail}` : title}
+      style={({ pressed }) => [
         tile(24),
         {
           height: 64,
           flexGrow: 1,
           flexBasis: 0,
-          paddingHorizontal: 16,
+          minWidth: 0,
+          paddingHorizontal: 14,
           flexDirection: "row",
           alignItems: "center",
           gap: 12,
-          opacity: 0.55,
+          opacity: pressed ? 0.7 : 1,
         },
       ]}
     >
@@ -90,21 +63,36 @@ export function ComingButton({
           borderRadius: 19,
           alignItems: "center",
           justifyContent: "center",
-          backgroundColor: filled ? accent() : color.chip,
+          backgroundColor: lit ? accent() : color.chip,
         }}
       >
         <Icon
           name={icon}
           size={18}
-          color={filled ? color.accentInk : color.text}
+          color={lit ? color.accentInk : color.text}
         />
       </View>
-      <Text
-        style={{ fontFamily: font.semibold, fontSize: 16, color: color.text }}
-      >
-        {name}
-      </Text>
-    </View>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text
+          numberOfLines={1}
+          style={{ fontFamily: font.semibold, fontSize: 16, color: color.text }}
+        >
+          {title}
+        </Text>
+        {detail ? (
+          <Text
+            numberOfLines={1}
+            style={{
+              fontFamily: font.regular,
+              fontSize: 12,
+              color: color.muted,
+            }}
+          >
+            {detail}
+          </Text>
+        ) : null}
+      </View>
+    </Pressable>
   );
 }
 
@@ -143,145 +131,114 @@ function useJourneyNote(): { title: string; detail: string } | null {
   return null;
 }
 
-/** Morning Drive, which is not built yet, and Journey. */
-export function ComingButtons() {
+/** Opens Journey, and says how the one that is on is going. */
+export function JourneyButton() {
   const router = useRouter();
-  const { accent } = useSky();
   const note = useJourneyNote();
   return (
-    <View style={{ flexDirection: "row", gap: 12 }}>
-      <ComingButton
-        name="Drive"
-        spokenName="Morning Drive"
-        icon="play"
-        filled
-      />
-      <Pressable
-        onPress={() => router.push("/journey")}
-        accessibilityRole="button"
-        accessibilityLabel={
-          note ? `Journey. ${note.title}, ${note.detail}` : "Journey"
-        }
-        style={({ pressed }) => [
-          tile(24),
-          {
-            height: 64,
-            flexGrow: 1,
-            flexBasis: 0,
-            paddingHorizontal: 16,
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 12,
-            opacity: pressed ? 0.7 : 1,
-          },
-        ]}
-      >
-        <View
-          style={{
-            width: 38,
-            height: 38,
-            borderRadius: 19,
-            alignItems: "center",
-            justifyContent: "center",
-            backgroundColor: note ? accent() : color.chip,
-          }}
-        >
-          <Icon
-            name="journey"
-            size={18}
-            color={note ? color.accentInk : color.text}
-          />
-        </View>
-        <View style={{ flexShrink: 1 }}>
-          <Text
-            style={{
-              fontFamily: font.semibold,
-              fontSize: 16,
-              color: color.text,
-            }}
-          >
-            {note?.title ?? "Journey"}
-          </Text>
-          {note ? (
-            <Text
-              numberOfLines={1}
-              style={{
-                fontFamily: font.regular,
-                fontSize: 12,
-                color: color.muted,
-              }}
-            >
-              {note.detail}
-            </Text>
-          ) : null}
-        </View>
-      </Pressable>
-    </View>
+    <PlaceButton
+      icon="journey"
+      title={note?.title ?? "Journey"}
+      detail={note?.detail}
+      lit={note !== null}
+      onPress={() => router.push("/journey")}
+    />
   );
 }
 
-const DUE = {
-  evening: "Evening Check due",
-  morning: "Morning Check due",
-  afternoon: "Afternoon Check due",
-} as const;
-
-/** Opens the Sleep Log, and says which check is due. */
-export function SleepButton() {
+/** Opens the Log on a day, and names the next thing to fill. */
+export function LogButton({ day, rows }: { day: DayKey; rows: LogRow[] }) {
   const router = useRouter();
-  const { accent, now } = useSky();
-  const { entries } = useSleep();
-  const timeZone = deviceTimeZone();
-  const due = dueCheck(now, timeZone, (day) => entries[day]);
-  const detail = due
-    ? DUE[due.check]
-    : (sleepLine(entries[nightForMorning(now, timeZone)]) ?? "Logged");
+  const next = rows.find((row) => row.state === "next");
+  const logged = rows.filter((row) => row.state === "logged").length;
   return (
-    <Pressable
+    <PlaceButton
+      icon="plus"
+      title="Log"
+      detail={
+        next ? `Next: ${NEXT[next.kind] ?? next.title}` : `${logged} logged`
+      }
+      lit={next !== undefined}
+      onPress={() => router.push(`/log?day=${day}`)}
+    />
+  );
+}
+
+/** Rows whose title reads oddly after "Next:". */
+const NEXT: Partial<Record<LogRow["kind"], string>> = { sleep: "Last night" };
+
+/** Opens past Nights, with last night's hours. */
+export function SleepButton({ day }: { day: DayKey }) {
+  const router = useRouter();
+  const { entries } = useSleep();
+  const hours = entries[day] ? sleepHours(entries[day]) : null;
+  return (
+    <PlaceButton
+      icon="moon"
+      title="Sleep"
+      detail={hours ? formatHours(hours.asleep) : "Past nights"}
       onPress={() => router.push("/sleep")}
-      accessibilityRole="button"
-      accessibilityLabel={`Sleep. ${detail}`}
-      style={({ pressed }) => [
-        tile(24),
-        {
-          height: 64,
-          paddingHorizontal: 16,
-          flexDirection: "row",
-          alignItems: "center",
-          gap: 12,
-          opacity: pressed ? 0.7 : 1,
-        },
-      ]}
+    />
+  );
+}
+
+/**
+ * The Weekly Target as dots beside the Sun Dial, two on each side, filling
+ * as sessions are done. Its words are only for a screen reader.
+ */
+export function WeekDots({
+  size,
+  sessions,
+  children,
+}: {
+  /** The dial's size. The dots follow its curve. */
+  size: number;
+  sessions: number;
+  children: ReactNode;
+}) {
+  const { accent, glow } = useSky();
+  const side = 26;
+  const dot = 13;
+  const middle = size / 2;
+  const radius = middle + 12;
+  const dots = Array.from({ length: WEEKLY_TARGET }, (_, index) => {
+    const left = index < WEEKLY_TARGET / 2;
+    const half = WEEKLY_TARGET / 2;
+    const angle = (((index % half) - (half - 1) / 2) * 13 * Math.PI) / 180;
+    return {
+      x: side + middle + (left ? -1 : 1) * radius * Math.cos(angle),
+      y: middle + radius * Math.sin(angle),
+      full: index < sessions,
+    };
+  });
+  return (
+    <View
+      style={{ width: size + side * 2, height: size, alignItems: "center" }}
     >
+      {children}
       <View
-        style={{
-          width: 38,
-          height: 38,
-          borderRadius: 19,
-          alignItems: "center",
-          justifyContent: "center",
-          backgroundColor: due ? accent() : color.chip,
-        }}
+        accessible
+        role="img"
+        aria-label={`${sessions} of ${WEEKLY_TARGET} sessions this week`}
+        pointerEvents="none"
+        style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0 }}
       >
-        <Icon
-          name="moon"
-          size={18}
-          color={due ? color.accentInk : color.text}
-        />
+        {dots.map(({ x, y, full }, index) => (
+          <View
+            key={index}
+            style={{
+              position: "absolute",
+              left: x - dot / 2,
+              top: y - dot / 2,
+              width: dot,
+              height: dot,
+              borderRadius: dot / 2,
+              backgroundColor: full ? accent() : color.pip,
+              boxShadow: full ? `0 0 12px ${glow(0.6)}` : undefined,
+            }}
+          />
+        ))}
       </View>
-      <View style={{ flexShrink: 1 }}>
-        <Text
-          style={{ fontFamily: font.semibold, fontSize: 16, color: color.text }}
-        >
-          Sleep
-        </Text>
-        <Text
-          numberOfLines={1}
-          style={{ fontFamily: font.regular, fontSize: 12, color: color.muted }}
-        >
-          {detail}
-        </Text>
-      </View>
-    </Pressable>
+    </View>
   );
 }

@@ -20,7 +20,7 @@ _Avoid_: mobile app, bridge
 ### Screens and states
 
 **Today**:
-Daybreak's home screen: the day's weather, Habits, three Tasks, events, and taps to start Morning Drive or a Journey.
+Daybreak's home screen: the day's weather, Habits, the Log and the Weekly Target, and taps to start a Journey. Tasks, events and Morning Drive join later.
 _Avoid_: dashboard, home
 
 **Sun Dial**:

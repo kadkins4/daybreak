@@ -36,6 +36,14 @@ Opening the app plays a short sunrise: the sun comes up over a horizon on
 still water, the name appears in front of it, and the two settle into the
 logo in the header.
 
+## The Log
+
+The Log holds a day in the order it happened: sleep, weight, meals, walks,
+workouts, energy and the evening. Any part can be filled at any time. A note
+such as "asleep at 10:30, up at 6:30, no drinks" is read on the screen by
+fixed rules, shown for checking, and saved with one tap. What happened shows
+as icons on the Sun Dial, and the week's workouts as dots beside it.
+
 ## Colors that follow the sun
 
 Nothing on the screen is a fixed accent color. The accent, the glow at the
@@ -55,8 +63,8 @@ Habits turn blue.
 
 ## On the phone
 
-The same screen becomes one scrolling column. The dial, Morning Drive,
-Journey and the Habit squares all fit on the first screen.
+The same screen becomes one scrolling column. The dial, the
+Log, the Habit squares and Journey all fit on the first screen.
 
 <p align="center">
   <img src="docs/images/today-phone.png" alt="Today on a phone: the Sun Dial on top, then Drive and Journey buttons, then four small Habit squares" width="300" />
@@ -86,7 +94,7 @@ no map, so it works with no connection.
 - **Morning Drive**: a wake-up mix of real news shows and music.
 - **The Device**: the small plugged-in screen Daybreak is headed for.
 
-Their places are already on Today. `docs/` has the spec, the design, the
+`docs/` has the spec, the design, the
 decision records and the ticket list.
 
 ## How it's built

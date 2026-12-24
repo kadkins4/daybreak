@@ -1,7 +1,11 @@
 import {
+  applyDayPatches,
   applySleepPatches,
+  emptyDayEntry,
   emptySleepEntry,
+  type DayEntry,
   type DayKey,
+  type DayPatch,
   type SleepEntry,
   type SleepPatch,
 } from "@daybreak/core";
@@ -51,16 +55,23 @@ const COLUMNS: Record<Field, string> = {
   energy: "energy",
   napped: "napped",
   napMinutes: "nap_minutes",
+  away: "away",
   note: "note",
 };
 const FIELDS = Object.keys(COLUMNS) as Field[];
 
 type Row = Record<string, unknown> & { day: DayKey };
 type Entries = Record<DayKey, SleepEntry>;
+type Days = Record<DayKey, DayEntry>;
+
+/** The answers kept on the day itself. Each column has its field's name. */
+const DAY_FIELDS: (keyof DayPatch)[] = ["weight", "meals", "moves"];
 
 /** Changes made on this screen that have not reached the backend yet. */
 interface Outbox {
   entries: Record<DayKey, SleepPatch>;
+  /** Weight, food and movement. Missing on a copy saved by an older version. */
+  days?: Record<DayKey, DayPatch>;
   /** Appointment Notes, when they have been edited. */
   notes?: string;
 }
@@ -106,6 +117,30 @@ async function fetchEntries(): Promise<Entries> {
   return entries;
 }
 
+async function fetchDays(): Promise<Days> {
+  const { data, error } = await supabase
+    .from("day_entries")
+    .select(["day", ...DAY_FIELDS].join(", "))
+    .order("day", { ascending: false })
+    .limit(400);
+  if (error) throw error;
+  const days: Days = {};
+  for (const row of data as unknown as DayEntry[]) {
+    days[row.day] = { ...emptyDayEntry(row.day), ...row };
+  }
+  return days;
+}
+
+/** What is left of a change once some of it has been sent. */
+function unsent<T extends object>(pending: T | undefined, sent: T): T | null {
+  const left = { ...pending } as T;
+  for (const field of Object.keys(sent) as (keyof T)[]) {
+    // Changed again while sending: the newer value still has to go.
+    if (same(left[field], sent[field])) delete left[field];
+  }
+  return Object.keys(left).length > 0 ? left : null;
+}
+
 async function fetchNotes(): Promise<string> {
   const { data, error } = await supabase
     .from("settings")
@@ -121,6 +156,9 @@ export interface SleepData {
   entries: Entries;
   /** Change fields of a Night. Shows at once, and is sent when it can be. */
   save: (day: DayKey, patch: SleepPatch) => void;
+  /** Weight, food and movement by day, with unsent changes on top. */
+  days: Days;
+  saveDay: (day: DayKey, patch: DayPatch) => void;
   /** Appointment Notes. */
   notes: string;
   setNotes: (text: string) => void;
@@ -139,6 +177,7 @@ export function SleepProvider({
 }) {
   const [status, setStatus] = useState<SleepData["status"]>("loading");
   const [saved, setSaved] = useState<Entries>({});
+  const [savedDays, setSavedDays] = useState<Days>({});
   const [savedNotes, setSavedNotes] = useState("");
   const [outbox, setOutboxState] = useState<Outbox>(EMPTY);
   // True after a send has failed, until one succeeds.
@@ -164,8 +203,9 @@ export function SleepProvider({
   const send = useCallback(async () => {
     if (sending.current) return;
     const batch = outboxRef.current;
-    const days = Object.keys(batch.entries);
-    if (days.length === 0 && batch.notes === undefined) return;
+    const nights = Object.keys(batch.entries);
+    const days = Object.keys(batch.days ?? {});
+    if (nights.length + days.length === 0 && batch.notes === undefined) return;
     sending.current = true;
 
     const fail = () => {
@@ -176,36 +216,45 @@ export function SleepProvider({
       retry.current = setTimeout(() => void send(), 5000);
     };
 
-    // One Night per request. Each sets only the fields that changed, so a
-    // repeat after a lost answer does no harm.
-    for (const day of days) {
-      const patch = batch.entries[day];
-      const { error } = await supabase.from("sleep_entries").upsert(
+    const upsert = (table: string, day: DayKey, row: object) =>
+      supabase.from(table).upsert(
         {
           user_id: userId,
           day,
-          ...toRow(patch),
+          ...row,
           updated_at: new Date().toISOString(),
         },
         { onConflict: "user_id,day" }
       );
+
+    // One Night or day per request. Each sets only the fields that changed, so a
+    // repeat after a lost answer does no harm.
+    for (const day of nights) {
+      const patch = batch.entries[day];
+      const { error } = await upsert("sleep_entries", day, toRow(patch));
       // A bad value can never be saved, so it is let go.
       if (error && !badValue(error)) return fail();
-
-      const pending = { ...outboxRef.current.entries };
-      const left: Record<string, unknown> = { ...pending[day] };
-      for (const field of FIELDS) {
-        // Changed again while sending: the newer value still has to go.
-        if (field in patch && same(left[field], patch[field])) {
-          delete left[field];
-        }
-      }
-      if (Object.keys(left).length > 0) pending[day] = left as SleepPatch;
-      else delete pending[day];
       if (!error) {
         setSaved((current) => applySleepPatches(current, { [day]: patch }));
       }
+      const pending = { ...outboxRef.current.entries };
+      const left = unsent(pending[day], patch);
+      if (left) pending[day] = left;
+      else delete pending[day];
       setOutbox({ ...outboxRef.current, entries: pending });
+    }
+    for (const day of days) {
+      const patch = batch.days![day];
+      const { error } = await upsert("day_entries", day, patch);
+      if (error && !badValue(error)) return fail();
+      if (!error) {
+        setSavedDays((current) => applyDayPatches(current, { [day]: patch }));
+      }
+      const pending = { ...outboxRef.current.days };
+      const left = unsent(pending[day], patch);
+      if (left) pending[day] = left;
+      else delete pending[day];
+      setOutbox({ ...outboxRef.current, days: pending });
     }
 
     if (batch.notes !== undefined) {
@@ -218,7 +267,7 @@ export function SleepProvider({
       if (error && !badValue(error)) return fail();
       if (!error) setSavedNotes(batch.notes);
       if (outboxRef.current.notes === batch.notes) {
-        setOutbox({ entries: outboxRef.current.entries });
+        setOutbox({ ...outboxRef.current, notes: undefined });
       }
     }
 
@@ -226,18 +275,24 @@ export function SleepProvider({
     setOffline(false);
     if (retry.current) clearTimeout(retry.current);
     const now = outboxRef.current;
-    if (Object.keys(now.entries).length > 0 || now.notes !== undefined) {
+    if (
+      Object.keys(now.entries).length > 0 ||
+      Object.keys(now.days ?? {}).length > 0 ||
+      now.notes !== undefined
+    ) {
       void send();
     }
   }, [userId, setOutbox]);
 
   const refresh = useCallback(async () => {
     try {
-      const [entries, notes] = await Promise.all([
+      const [entries, days, notes] = await Promise.all([
         fetchEntries(),
+        fetchDays(),
         fetchNotes(),
       ]);
       setSaved(entries);
+      setSavedDays(days);
       setSavedNotes(notes);
       hasData.current = true;
       setStatus("ready");
@@ -252,7 +307,7 @@ export function SleepProvider({
     let cancelled = false;
     (async () => {
       const [snapshot, waiting] = await Promise.all([
-        readJson<{ entries: Entries; notes: string }>(snapshotKey),
+        readJson<{ entries: Entries; days?: Days; notes: string }>(snapshotKey),
         readJson<Outbox>(outboxKey),
       ]);
       if (cancelled) return;
@@ -262,6 +317,7 @@ export function SleepProvider({
       }
       if (snapshot?.entries) {
         setSaved(snapshot.entries);
+        setSavedDays(snapshot.days ?? {});
         setSavedNotes(snapshot.notes ?? "");
         hasData.current = true;
         setStatus("ready");
@@ -277,11 +333,15 @@ export function SleepProvider({
 
   useEffect(() => {
     if (status === "ready") {
-      void writeJson(snapshotKey, { entries: saved, notes: savedNotes });
+      void writeJson(snapshotKey, {
+        entries: saved,
+        days: savedDays,
+        notes: savedNotes,
+      });
     }
-  }, [status, saved, savedNotes, snapshotKey]);
+  }, [status, saved, savedDays, savedNotes, snapshotKey]);
 
-  // Live sync: a check filled on another screen arrives here.
+  // Live sync: an answer given on another screen arrives here.
   useEffect(() => {
     let subscribedBefore = false;
     const channel = supabase
@@ -289,6 +349,11 @@ export function SleepProvider({
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "sleep_entries" },
+        () => void refresh()
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "day_entries" },
         () => void refresh()
       )
       .subscribe((state) => {
@@ -323,6 +388,10 @@ export function SleepProvider({
     () => applySleepPatches(saved, outbox.entries),
     [saved, outbox]
   );
+  const days = useMemo(
+    () => applyDayPatches(savedDays, outbox.days ?? {}),
+    [savedDays, outbox]
+  );
 
   const value = useMemo<SleepData>(
     () => ({
@@ -339,6 +408,18 @@ export function SleepProvider({
         });
         void send();
       },
+      days,
+      saveDay(day, patch) {
+        const pending = outboxRef.current;
+        setOutbox({
+          ...pending,
+          days: {
+            ...pending.days,
+            [day]: { ...pending.days?.[day], ...patch },
+          },
+        });
+        void send();
+      },
       notes: outbox.notes ?? savedNotes,
       setNotes(text) {
         setOutbox({ ...outboxRef.current, notes: text });
@@ -346,10 +427,11 @@ export function SleepProvider({
       },
       waiting: offline
         ? Object.keys(outbox.entries).length +
+          Object.keys(outbox.days ?? {}).length +
           (outbox.notes === undefined ? 0 : 1)
         : 0,
     }),
-    [status, entries, outbox, savedNotes, offline, setOutbox, send]
+    [status, entries, days, outbox, savedNotes, offline, setOutbox, send]
   );
 
   return (

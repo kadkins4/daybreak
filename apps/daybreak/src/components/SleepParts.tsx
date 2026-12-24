@@ -1,7 +1,5 @@
 import {
   AWAKE_SPANS,
-  DRINK_COUNTS,
-  ENERGY_LEVELS,
   SLEEP_RANGES,
   WAKE_COUNTS,
   WAKE_REASONS,
@@ -36,9 +34,9 @@ import { color, font } from "@/lib/ui";
 import { Icon } from "./Icon";
 import { MarkIcon } from "./MarkIcon";
 
-const PLACEHOLDER = "rgba(189,179,168,0.5)";
+export const PLACEHOLDER = "rgba(189,179,168,0.5)";
 
-const input = {
+export const input = {
   height: 48,
   borderRadius: 14,
   borderWidth: 1,
@@ -175,7 +173,7 @@ const row = { flexDirection: "row", gap: 8 } as const;
 const pills = { ...row, flexWrap: "wrap" } as const;
 
 /** A row of buttons where one is chosen. Tap the chosen one to clear. */
-function Choice<T extends string | number | boolean>({
+export function Choice<T extends string | number | boolean>({
   label,
   options,
   value,
@@ -247,8 +245,9 @@ function MultiChoice<T extends string>({
   );
 }
 
-const named = <T extends string | number>(names: readonly [T, string][]) =>
-  names.map(([value, title]) => ({ value, title }));
+export const named = <T extends string | number>(
+  names: readonly [T, string][]
+) => names.map(([value, title]) => ({ value, title }));
 
 /** "Last 14 Nights", or "All Nights". */
 export const rangeTitle = (range: SleepRange) =>
@@ -282,7 +281,7 @@ const YES_NO = [
 ] as const;
 
 /** Yes and No, with the icon the answer shows as in the list of Nights. */
-const yesNo = (yes?: NightMark, no?: NightMark) => [
+export const yesNo = (yes?: NightMark, no?: NightMark) => [
   { value: true, title: "Yes", mark: yes },
   { value: false, title: "No", mark: no },
 ];
@@ -321,7 +320,7 @@ const pickerStyle = {
  * saved to the minute before shows at its nearest quarter hour, and stays as
  * saved until it is changed.
  */
-function TimeField({
+export function TimeField({
   label,
   value,
   onChange,
@@ -415,13 +414,14 @@ function TimeField({
 }
 
 /** A text field that saves when he leaves it, or when it goes away. */
-function SavedText({
+export function SavedText({
   label,
   value,
   onSave,
   placeholder,
   maxLength,
   numeric,
+  decimal,
   multiline,
   width,
 }: {
@@ -430,7 +430,10 @@ function SavedText({
   onSave: (text: string) => void;
   placeholder?: string;
   maxLength?: number;
+  /** Digits only. */
   numeric?: boolean;
+  /** Digits and a point. */
+  decimal?: boolean;
   multiline?: boolean;
   width?: number;
 }) {
@@ -455,7 +458,15 @@ function SavedText({
     <TextInput
       aria-label={label}
       value={text}
-      onChangeText={(next) => setText(numeric ? next.replace(/\D/g, "") : next)}
+      onChangeText={(next) =>
+        setText(
+          numeric
+            ? next.replace(/\D/g, "")
+            : decimal
+              ? next.replace(",", ".").replace(/[^\d.]/g, "")
+              : next
+        )
+      }
       onFocus={() => (focused.current = true)}
       onBlur={() => {
         focused.current = false;
@@ -464,7 +475,7 @@ function SavedText({
       placeholder={placeholder}
       placeholderTextColor={PLACEHOLDER}
       maxLength={maxLength}
-      inputMode={numeric ? "numeric" : undefined}
+      inputMode={numeric ? "numeric" : decimal ? "decimal" : undefined}
       multiline={multiline}
       style={[
         input,
@@ -477,13 +488,13 @@ function SavedText({
   );
 }
 
-interface FormProps {
+export interface FormProps {
   entry: SleepEntry | undefined;
   /** Saves at once. There is no Save button: each answer saves itself. */
   onSave: (patch: SleepPatch) => void;
 }
 
-const tidy = (list: Supplement[]) =>
+export const tidy = (list: Supplement[]) =>
   list
     .map((item) => ({
       name: item.name.trim(),
@@ -491,103 +502,6 @@ const tidy = (list: Supplement[]) =>
       minutes: item.minutes,
     }))
     .filter((item) => item.name);
-
-/** Before bed: caffeine, alcohol, wind-down and the day. */
-export function EveningForm({
-  entry,
-  onSave,
-  lastSupplements,
-}: FormProps & { lastSupplements: Supplement[] }) {
-  // The Supplements list starts as a copy of the last Night's. The first
-  // answer of this check keeps that copy too, so an unchanged routine needs
-  // no typing even when the Supplements card is never opened.
-  const copied = entry?.supplements == null;
-  const save = (patch: SleepPatch) =>
-    onSave(
-      copied && !("supplements" in patch) && lastSupplements.length > 0
-        ? { ...patch, supplements: tidy(lastSupplements) }
-        : patch
-    );
-
-  return (
-    <View style={{ gap: 16 }}>
-      <Field name="Last caffeine or stimulant">
-        <View style={{ flexDirection: "row", gap: 8 }}>
-          <TimeField
-            label="Last caffeine or stimulant"
-            value={entry?.noCaffeine ? null : (entry?.lastCaffeine ?? null)}
-            onChange={(minutes) =>
-              save({
-                lastCaffeine: minutes,
-                ...(minutes !== null ? { noCaffeine: null } : {}),
-              })
-            }
-          />
-          <View style={{ flex: 1 }}>
-            <Choice
-              label="No caffeine today"
-              options={[{ value: true, title: "None today" }]}
-              value={entry?.noCaffeine ?? null}
-              onChange={(value) =>
-                save({
-                  noCaffeine: value,
-                  ...(value ? { lastCaffeine: null } : {}),
-                })
-              }
-            />
-          </View>
-        </View>
-      </Field>
-
-      <Field name="Alcohol" mark="alcohol" hint="drinks this evening">
-        <Choice
-          label="Alcohol, drinks this evening"
-          options={named(DRINK_COUNTS)}
-          value={entry?.alcoholDrinks ?? null}
-          onChange={(alcoholDrinks) =>
-            save({
-              alcoholDrinks,
-              // A time only means something when there was a drink.
-              ...(alcoholDrinks ? {} : { lastAlcohol: null }),
-            })
-          }
-        />
-      </Field>
-      {entry?.alcoholDrinks ? (
-        <Field name="Last drink">
-          <View style={{ flexDirection: "row", gap: 8 }}>
-            <TimeField
-              label="Last drink"
-              value={entry.lastAlcohol}
-              onChange={(lastAlcohol) => save({ lastAlcohol })}
-            />
-            <View style={{ flex: 1 }} />
-          </View>
-        </Field>
-      ) : null}
-
-      <Field name="Screen-free wind-down" hint="15 to 20 minutes">
-        <Choice
-          label="Screen-free wind-down"
-          options={yesNo("windDown")}
-          value={entry?.windDown ?? null}
-          onChange={(windDown) => save({ windDown })}
-        />
-      </Field>
-
-      <Field name="About the day" mark="dayNote">
-        <SavedText
-          label="About the day"
-          value={entry?.dayNote ?? ""}
-          onSave={(dayNote) => save({ dayNote: dayNote || null })}
-          placeholder="A long shift, a stressful day, travel"
-          maxLength={500}
-          multiline
-        />
-      </Field>
-    </View>
-  );
-}
 
 /** A name field that lists the supplements he has taken before. */
 function SupplementName({
@@ -1013,6 +927,18 @@ export function MorningForm({
         />
       </Field>
 
+      <Field name="Where you slept">
+        <Choice
+          label="Where you slept"
+          options={[
+            { value: false, title: "My own bed" },
+            { value: true, title: "Somewhere else" },
+          ]}
+          value={entry?.away ?? null}
+          onChange={(away) => onSave({ away })}
+        />
+      </Field>
+
       <Field name="Dreams you remember">
         <SavedText
           label="Dreams you remember"
@@ -1045,52 +971,6 @@ export function MorningForm({
           maxLength={200}
         />
       </Field>
-    </View>
-  );
-}
-
-/** Later that day: afternoon energy and any nap. */
-export function AfternoonForm({ entry, onSave }: FormProps) {
-  return (
-    <View style={{ gap: 16 }}>
-      <Field name="Afternoon energy">
-        <Choice
-          label="Afternoon energy"
-          options={ENERGY_LEVELS.map(([value, title]) => ({
-            value,
-            title,
-            mark: `energy-${value}` as const,
-          }))}
-          value={entry?.energy ?? null}
-          onChange={(energy) => onSave({ energy })}
-        />
-      </Field>
-
-      <Field name="Nap">
-        <Choice
-          label="Nap"
-          options={yesNo("nap")}
-          value={entry?.napped ?? null}
-          onChange={(napped) =>
-            onSave({ napped, ...(napped ? {} : { napMinutes: null }) })
-          }
-        />
-      </Field>
-      {entry?.napped ? (
-        <Field name="About how long" hint="minutes">
-          <SavedText
-            label="Nap minutes"
-            value={entry.napMinutes ? String(entry.napMinutes) : ""}
-            onSave={(minutes) =>
-              onSave({ napMinutes: minutes ? Number(minutes) : null })
-            }
-            placeholder="Minutes"
-            maxLength={3}
-            numeric
-            width={140}
-          />
-        </Field>
-      ) : null}
     </View>
   );
 }

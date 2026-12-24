@@ -16,9 +16,10 @@ const PATHS: Record<NightMark, string> = {
     "M12 8a4 4 0 1 0 .01 0M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4",
   groggy:
     "M12 3a9 9 0 1 0 .01 0M7.5 10h2.5M14 10h2.5M12 13a1.8 2.2 0 1 0 .01 0",
-  "energy-low": "M3 8h15v8H3zM21 10.5v3M6.5 10.5v3",
-  "energy-usual": "M3 8h15v8H3zM21 10.5v3M6.5 10.5v3M10.5 10.5v3",
-  "energy-high": "M3 8h15v8H3zM21 10.5v3M6.5 10.5v3M10.5 10.5v3M14.5 10.5v3",
+  "energy-low": "M3 8h15v8H3zM21 10.5v3M6 10.5v3",
+  "energy-bitLow": "M3 8h15v8H3zM21 10.5v3M6 10.5v3M9 10.5v3",
+  "energy-usual": "M3 8h15v8H3zM21 10.5v3M6 10.5v3M9 10.5v3M12 10.5v3",
+  "energy-high": "M3 8h15v8H3zM21 10.5v3M6 10.5v3M9 10.5v3M12 10.5v3M15 10.5v3",
   nap: "M4 7h5l-5 6h5M13 12h4l-4 5h4M17 3.5h3l-3 4h3",
   alcohol: "M7 3.5h10l-1 6a4 4 0 0 1-8 0zM12 13.5v6.5M8.5 20h7",
   windDown: "M7.5 3.5h9v17h-9zM3.5 3.5l17 17",

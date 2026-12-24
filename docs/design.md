@@ -26,12 +26,10 @@ Designed at 1280 by 720, landscape. Padding 32, gaps 20.
   at the right. A Settings button will sit to the right of the time later;
   leave it out for now (see `docs/later.md`).
 - **Three columns:** 300 px, flexible, 320 px.
-  - **Left:** the Top three Tasks tile, then the Up next events tile. Each
-    row has a main line (18 px) and a muted second line (13 px).
+  - **Left:** the note box, then the Log as a list that scrolls.
   - **Centre:** the Sun Dial with the weather inside it.
-  - **Right:** one row per Habit, sharing the height equally, then Morning
-    Drive and Journey as two small buttons side by side, then the Sleep
-    button at full width.
+  - **Right:** one row per Habit, sharing the height equally, then Journey
+    and Sleep as two small buttons side by side.
 - **Habit row:** a round icon chip, the label (19 px, semibold), a status line
   ("2 of 4", "Done", or the habit's note), a segmented progress bar for
   increment Habits, and the streak at the right.
@@ -42,15 +40,14 @@ Designed at 390 wide. One scrolling column, padding 20, gaps 14, in this
 order:
 
 1. Header: "Today" and the date.
-2. The Sun Dial, 320 px, with the weather inside it. No event names on the
-   ring at this size, only dots.
-3. Morning Drive and Journey, side by side, then the Sleep button at full
-   width. Its second line says which check is due.
+2. The Sun Dial, up to 300 px, with the weather inside it and the week's dots
+   beside it.
+3. The note box, then the Log button at full width. Its second line names the
+   next thing to fill.
 4. Habits as small squares, four across: icon chip, label, progress.
-5. Top three Tasks.
-6. Up next events.
+5. Journey and Sleep, side by side.
 
-The dial, the two buttons and the habit squares fit on the first screen.
+Top three, Up next and Morning Drive are left out until they work.
 
 Habit rows and squares show a label: the Habit's short name in capitals, one
 word each ("WORKOUT", "WATER", "WALK", "FACE"). A Habit has an optional short
@@ -71,7 +68,11 @@ clockwise.
   during the day, from sunset to now at night.
 - A sun icon sits on the ring at the current time. After sunset it becomes a
   moon drawn at its real phase, worked out from the date.
-- Events are dots on the ring at their start times. Past events are dimmed.
+- What has happened today sits on the ring as icons at its time: bedtime,
+  waking, meals, walks and workouts. Ones that would overlap move along.
+- The Weekly Target is four dots beside the dial, two on each side. They fill
+  as sessions are done, left side first, with no words.
+- Later, events are dots on the ring at their start times. Past events are dimmed.
   On wide screens each dot has a label outside the ring ("Standup 10:00").
 - Inside the ring: the temperature (large), "Sunny in San Diego", a muted
   line with the high and low (or the moon phase at night), and a small line
@@ -129,6 +130,5 @@ scrolls over it; it does not sit at the end of the page.
 
 ## Milestone one
 
-Tasks, events, Morning Drive and Journey appear in the layout as designed,
-but Tasks and events show placeholders and the two buttons are disabled.
+Finished. Tasks, events and Morning Drive had placeholders, since removed.
 Motion (a breathing glow, an animation when a Habit completes) comes later.

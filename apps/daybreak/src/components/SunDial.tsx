@@ -2,6 +2,7 @@ import {
   css,
   dialAngle,
   elapsedArc,
+  type DialMark,
   type MoonPhase,
   type Palette,
   type SunTimes,
@@ -18,6 +19,10 @@ import Svg, {
   RadialGradient,
   Stop,
 } from "react-native-svg";
+
+import { color } from "@/lib/ui";
+
+import { ICON_PATHS, type IconName } from "./Icon";
 
 const CENTRE = 250;
 const RING = 200;
@@ -157,6 +162,43 @@ function Moon({ x, y, moon }: { x: number; y: number; moon: MoonPhase }) {
   );
 }
 
+const MARK_ICONS: Record<DialMark["kind"], IconName> = {
+  bed: "moon",
+  wake: "sunrise",
+  meal: "food",
+  walk: "walk",
+  workout: "dumbbell",
+};
+
+/** One thing that happened today, as an icon on the ring at its time. */
+function Mark({ mark, palette }: { mark: DialMark; palette: Palette }) {
+  const { x, y } = point(mark.at);
+  const size = 27;
+  return (
+    <G>
+      <Circle
+        cx={x}
+        cy={y}
+        r={22}
+        fill="#1d1916"
+        stroke={css(palette.accent, 0.7)}
+        strokeWidth={2}
+      />
+      <G
+        transform={`translate(${fix(x - size / 2)} ${fix(y - size / 2)}) scale(${size / 24})`}
+      >
+        <Path
+          d={ICON_PATHS[MARK_ICONS[mark.kind]]}
+          stroke={color.text}
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </G>
+    </G>
+  );
+}
+
 /**
  * The Sun Dial: a 24-hour ring with noon at the top and midnight at the
  * bottom. Whatever is passed as children sits inside the ring.
@@ -169,6 +211,7 @@ export function SunDial({
   palette,
   moon,
   label,
+  marks = [],
   children,
 }: {
   size: number;
@@ -178,6 +221,8 @@ export function SunDial({
   palette: Palette;
   moon: MoonPhase;
   label: string;
+  /** What has happened today, drawn on the ring. */
+  marks?: DialMark[];
   children?: ReactNode;
 }) {
   const elapsed = elapsedArc(minutes, sun);
@@ -233,6 +278,9 @@ export function SunDial({
           strokeWidth={10}
           strokeLinecap="round"
         />
+        {marks.map((mark) => (
+          <Mark key={`${mark.kind}-${mark.at}`} mark={mark} palette={palette} />
+        ))}
         {night ? (
           <Moon x={here.x} y={here.y} moon={moon} />
         ) : (
