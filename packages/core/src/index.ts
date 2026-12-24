@@ -149,3 +149,4 @@ export {
   type WakeReason,
   type WakeState,
 } from "./sleep";
+export { readSaid, type Said, type SaidEnergy, type SaidFact } from "./say";
