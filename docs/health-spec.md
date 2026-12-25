@@ -33,7 +33,7 @@ Terms in capitals are defined in `GLOSSARY.md`.
 Supplements, caffeine, drinks, wind-down and the Day Note stay on the Night that follows them, as they are now. Nothing already logged moves, and the Doctor View reads as it does today.
 
 - The Log is one list, waking to bed. A row with a time sits at that time; an empty one waits at its usual time. One row is marked as next: last night first, then whatever came due last.
-- A walk or workout in the Log ticks its Habit.
+- A walk or workout in the Log ticks its Habit. Removing it takes the tick away, unless another that day still counts.
 - A part of the day that has not come yet is quiet, but can still be filled.
 - After midnight and before 4:00 am the Log still shows the day being finished. A wake-up time always goes to the calendar date, because an early morning is not a late night.
 - Energy has four levels: low, a bit low, usual, high.
@@ -55,6 +55,7 @@ Supplements, caffeine, drinks, wind-down and the Day Note stay on the Night that
 - Each exercise shows what was done last time.
 - An exercise can hold one link. Daybreak opens it where it lives and does not copy the video.
 - Finishing a session ticks the Workout Habit.
+- The AMRAP clock sounds as it starts, for its last three seconds and at the end. It can be muted, and the screen stays awake while it runs.
 
 - A session is kept on the day it was done, inside that day's walks and workouts, so it saves and works offline as the Log does.
 - The time there is trims a session: the AMRAP stays, then exercises in order while they fit at 2 minutes a set. One already begun is never dropped, and any can be brought back.

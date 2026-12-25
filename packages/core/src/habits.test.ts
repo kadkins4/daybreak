@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { dayFor } from "./day";
 import {
   countAfterLongPress,
+  countAfterRemoval,
   countAfterTap,
   currentStreak,
   doneDaysFor,
@@ -154,6 +155,21 @@ describe("habitTitleAndNote", () => {
       title: "5 minute stretch",
       note: null,
     });
+  });
+});
+
+describe("countAfterRemoval", () => {
+  it("takes the tick away with the only workout", () => {
+    expect(countAfterRemoval(1, 0)).toBe(0);
+  });
+
+  it("keeps the tick while another one still counts", () => {
+    expect(countAfterRemoval(1, 1)).toBe(1);
+    expect(countAfterRemoval(2, 1)).toBe(1);
+  });
+
+  it("leaves a Habit already unticked by hand alone", () => {
+    expect(countAfterRemoval(0, 0)).toBe(0);
   });
 });
 

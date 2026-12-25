@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { emptyDayEntry, type DayEntry, type Move } from "./log";
 import {
+  amrapCues,
+  amrapLeft,
   exercisesToKeep,
   fitSession,
   knownExercises,
@@ -150,4 +152,39 @@ it("reads a pasted link and refuses anything else", () => {
 
 it("names a changed copy", () => {
   expect(nextName("Lift A", ["Lift A", "lift a 2"])).toBe("Lift A 3");
+});
+
+describe("the AMRAP clock", () => {
+  const start = Date.parse("2026-12-21T17:00:00Z");
+  const amrap = {
+    minutes: 8,
+    rounds: 0,
+    reps: 0,
+    startedAt: new Date(start).toISOString(),
+  };
+
+  it("counts down to zero and stays there", () => {
+    expect(amrapLeft({ ...amrap, startedAt: null }, start)).toBe(null);
+    expect(amrapLeft(amrap, start)).toBe(480);
+    expect(amrapLeft(amrap, start + 1500)).toBe(479);
+    expect(amrapLeft(amrap, start + 600_000)).toBe(0);
+  });
+
+  it("sounds for the last three seconds and the end", () => {
+    expect(amrapCues(amrap, start)).toEqual([
+      { kind: "tick", wait: 477_000 },
+      { kind: "tick", wait: 478_000 },
+      { kind: "tick", wait: 479_000 },
+      { kind: "end", wait: 480_000 },
+    ]);
+  });
+
+  it("only has what is left when it is opened late", () => {
+    expect(amrapCues(amrap, start + 478_500).map((cue) => cue.kind)).toEqual([
+      "tick",
+      "end",
+    ]);
+    expect(amrapCues(amrap, start + 480_000)).toEqual([]);
+    expect(amrapCues({ ...amrap, startedAt: null }, start)).toEqual([]);
+  });
 });

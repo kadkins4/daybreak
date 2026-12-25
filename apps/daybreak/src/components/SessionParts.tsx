@@ -1,4 +1,5 @@
 import {
+  amrapLeft,
   knownExercises,
   lastAmrap,
   lastTime,
@@ -18,6 +19,7 @@ import { usePlans } from "@/lib/plans";
 import { useSky } from "@/lib/sky";
 import { useSleep } from "@/lib/sleep";
 import { color, font, tile } from "@/lib/ui";
+import { useAmrapSound, useScreenAwake } from "@/lib/workoutSound";
 
 import { LinkField, NumberField } from "./ExerciseForm";
 import { Icon } from "./Icon";
@@ -337,15 +339,7 @@ export function ExerciseCard({
 /** What is left on the AMRAP's clock, in seconds. Null before it starts. */
 function useAmrapClock(amrap: NonNullable<Session["amrap"]>): number | null {
   const [, redraw] = useState(0);
-  const { startedAt } = amrap;
-  const left = startedAt
-    ? Math.max(
-        0,
-        Math.ceil(
-          amrap.minutes * 60 - (Date.now() - Date.parse(startedAt)) / 1000
-        )
-      )
-    : null;
+  const left = amrapLeft(amrap, Date.now());
   const running = left !== null && left > 0;
   useEffect(() => {
     if (!running) return;
@@ -368,6 +362,9 @@ export function AmrapCard({
   const { days } = useSleep();
   const amrap = session.amrap!;
   const left = useAmrapClock(amrap);
+  const running = session.open && left !== null && left > 0;
+  const sound = useAmrapSound(amrap, session.open);
+  useScreenAwake(running);
   const [swapping, setSwapping] = useState<string | null>(null);
   const patch = (next: Partial<typeof amrap>) =>
     change((now) => ({ ...now, amrap: { ...now.amrap!, ...next } }));
@@ -421,9 +418,18 @@ export function AmrapCard({
             {left === 0 ? "Time" : clock}
           </Text>
         ) : null}
+        <RoundButton
+          icon={sound.muted ? "mute" : "sound"}
+          label={sound.muted ? "Sound is off. Turn on" : "Sound is on. Mute"}
+          size={44}
+          onPress={sound.toggle}
+        />
         <TextButton
           title={clock ? "Restart" : "Start"}
-          onPress={() => patch({ startedAt: new Date().toISOString() })}
+          onPress={() => {
+            sound.started();
+            patch({ startedAt: new Date().toISOString() });
+          }}
         />
       </View>
       <View style={{ gap: 2 }}>

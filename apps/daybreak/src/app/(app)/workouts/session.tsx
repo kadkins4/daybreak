@@ -30,7 +30,7 @@ import { newId } from "@/lib/id";
 import { usePlans } from "@/lib/plans";
 import { useSky } from "@/lib/sky";
 import { useSleep } from "@/lib/sleep";
-import { useTickHabits } from "@/lib/tick-habits";
+import { useRemoveMove, useTickHabits } from "@/lib/tick-habits";
 import { usePageTitle } from "@/lib/title";
 import { color, font, tile } from "@/lib/ui";
 
@@ -77,6 +77,7 @@ function Doing({
   const { days, saveDay } = useSleep();
   const { workouts } = usePlans();
   const tickHabits = useTickHabits();
+  const removeMove = useRemoveMove();
   const [draft, setDraft] = useState<Exercise | null>(null);
   const [keep, setKeep] = useState<Keep>("once");
   const workout = workouts.rows.find((item) => item.id === session.workoutId);
@@ -287,11 +288,7 @@ function Doing({
         <TextButton
           title="Remove from the Log"
           onPress={() => {
-            saveDay(day, {
-              moves: (days[day]?.moves ?? []).filter(
-                (item) => item.session?.id !== session.id
-              ),
-            });
+            removeMove(day, move);
             if (router.canGoBack()) router.back();
             else router.replace("/workouts");
           }}
