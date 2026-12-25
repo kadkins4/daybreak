@@ -1,8 +1,13 @@
 import {
+  checkInOffered,
+  checkInWeek,
   isDone,
+  weekChecked,
+  weekGoals,
   type DayKey,
   type Mention,
   type Visit,
+  type WeekCheck,
   type Workout,
   type YearPlan,
 } from "@daybreak/core";
@@ -12,6 +17,7 @@ import { habitIcon } from "@/components/Icon";
 
 import { useDaybreakData } from "./daybreak-data";
 import { useRowStore, type RowStore } from "./rows";
+import { useSky } from "./sky";
 
 const WORKOUTS = {
   id: "id",
@@ -31,6 +37,7 @@ const MENTIONS = {
   ended: "ended",
 };
 const VISITS = { id: "id", day: "day", note: "note" };
+const CHECKS = { id: "id", answers: "answers", change: "change" };
 
 interface Plans {
   /** Every Workout in order, archived ones too. */
@@ -38,11 +45,13 @@ interface Plans {
   years: RowStore<YearPlan>;
   mentions: RowStore<Mention>;
   visits: RowStore<Visit>;
+  /** The Weekly Check-ins, one for each week that has one. */
+  checks: RowStore<WeekCheck>;
 }
 
 const PlansContext = createContext<Plans | null>(null);
 
-/** Workouts, the year's Theme and goals, Mentions and doctor visits. */
+/** Workouts, the Theme and goals, Mentions, doctor visits and check-ins. */
 export function PlansProvider({
   userId,
   children,
@@ -54,6 +63,7 @@ export function PlansProvider({
   const years = useRowStore<YearPlan>("year_plans", userId, YEARS);
   const mentions = useRowStore<Mention>("mentions", userId, MENTIONS);
   const visits = useRowStore<Visit>("doctor_visits", userId, VISITS);
+  const checks = useRowStore<WeekCheck>("week_checks", userId, CHECKS);
   const workouts = useMemo(
     () => ({
       ...stored,
@@ -62,8 +72,8 @@ export function PlansProvider({
     [stored]
   );
   const value = useMemo(
-    () => ({ workouts, years, mentions, visits }),
-    [workouts, years, mentions, visits]
+    () => ({ workouts, years, mentions, visits, checks }),
+    [workouts, years, mentions, visits, checks]
   );
   return (
     <PlansContext.Provider value={value}>{children}</PlansContext.Provider>
@@ -84,4 +94,19 @@ export function useWorkoutHabit(): (day: DayKey) => boolean {
     return (day) =>
       training.some((habit) => isDone(habit, countFor(habit.id, day)));
   }, [habits, countFor]);
+}
+
+/** Whether Today should offer the Weekly Check-in: it is time, and not done. */
+export function useCheckInDue(): boolean {
+  const { today } = useSky();
+  const { years, checks } = usePlans();
+  if (years.status !== "ready" || checks.status !== "ready") return false;
+  const week = checkInWeek(today);
+  return (
+    checkInOffered(today) &&
+    !weekChecked(
+      weekGoals(week, years.rows),
+      checks.rows.find((row) => row.id === week)
+    )
+  );
 }

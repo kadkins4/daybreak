@@ -36,6 +36,7 @@ import { SunDial } from "@/components/SunDial";
 import { Wordmark } from "@/components/Wordmark";
 import { RoundButton } from "@/components/RoundButton";
 import {
+  CheckInButton,
   JourneyButton,
   LogButton,
   HealthButton,
@@ -44,7 +45,7 @@ import {
 } from "@/components/TodayParts";
 import { useDaybreakData } from "@/lib/daybreak-data";
 import { useJourneys } from "@/lib/journey";
-import { usePlans, useWorkoutHabit } from "@/lib/plans";
+import { useCheckInDue, usePlans, useWorkoutHabit } from "@/lib/plans";
 import { useSky } from "@/lib/sky";
 import { useSleep } from "@/lib/sleep";
 import { color, font, tile } from "@/lib/ui";
@@ -157,6 +158,7 @@ export default function Today() {
   const sleep = useSleep();
   const plans = usePlans();
   const habitDone = useWorkoutHabit();
+  const checkInDue = useCheckInDue();
 
   // Zero is today. One is yesterday, and so on back.
   const [daysBack, setDaysBack] = useState(0);
@@ -218,7 +220,8 @@ export default function Today() {
     plans.workouts.waiting +
     plans.years.waiting +
     plans.mentions.waiting +
-    plans.visits.waiting;
+    plans.visits.waiting +
+    plans.checks.waiting;
   const waiting =
     unsent > 0 ? (
       <View
@@ -386,6 +389,11 @@ export default function Today() {
               ) : (
                 <View style={{ flex: 1, gap: 12 }}>{habitRows}</View>
               )}
+              {checkInDue ? (
+                <View style={{ flexDirection: "row", gap: 12 }}>
+                  <CheckInButton />
+                </View>
+              ) : null}
               <View style={{ flexDirection: "row", gap: 12 }}>
                 <WorkoutButton />
               </View>
@@ -471,6 +479,11 @@ export default function Today() {
           <LogButton day={day} rows={rows} />
           <WorkoutButton />
         </View>
+        {checkInDue ? (
+          <View style={{ flexDirection: "row" }}>
+            <CheckInButton />
+          </View>
+        ) : null}
 
         {notice}
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>

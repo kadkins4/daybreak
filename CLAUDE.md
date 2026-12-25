@@ -42,4 +42,4 @@ before touching Expo APIs).
 Use the project's terms: Daybreak, Device, Today, Habit, Task, Journey, Mode,
 Morning Drive, Quick Bits, Ambient, Dark, Companion App, Focus Guidance,
 Sleep Log, Night, Evening Check, Morning Check, Afternoon Check, Doctor View,
-Appointment Notes, Log, Health, Workout, Weekly Target, Freeze, Theme, Mention.
+Appointment Notes, Log, Health, Workout, Weekly Target, Weekly Check-in, Freeze, Theme, Mention.

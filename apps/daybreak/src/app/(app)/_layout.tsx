@@ -67,6 +67,10 @@ export default function AppLayout() {
                   options={{ title: "Health · Daybreak" }}
                 />
                 <Stack.Screen
+                  name="week"
+                  options={{ title: "Weekly check-in · Daybreak" }}
+                />
+                <Stack.Screen
                   name="year"
                   options={{ title: "Goals · Daybreak" }}
                 />

@@ -8,6 +8,7 @@ Ideas deliberately parked so they stay out of the current milestone.
 - Routines that run at a set time
 - Editing calendar events from Daybreak
 - Habits with weekly goals
+- A place for plans with friends
 - Train Mode for Journeys. Like a flight but driven far more by what is outside: the land the track crosses, towns, stations and weather
 - More Journey Modes after those (car, bus, boat or ship, kayak)
 - Fantasy art style for Journeys

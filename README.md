@@ -50,7 +50,8 @@ A week of workouts is planned once and changed on the spot: swap an exercise
 for today, add more, trim it to 20 minutes, or count rounds against a clock.
 At the end the changes are kept once, as a new workout, or for good. Health
 looks back on the last 7 days, the weeks in a row that met the target, the
-year's theme and goals, and what to tell the doctor.
+year's theme and goals, and what to tell the doctor. A weekly check-in on
+Sunday asks whether each goal was kept and picks one thing to change.
 
 ## Colors that follow the sun
 

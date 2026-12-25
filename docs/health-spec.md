@@ -74,9 +74,20 @@ Supplements, caffeine, drinks, wind-down and the Day Note stay on the Night that
 - Average sleep, average weight, the Weekly Target, the Theme, and Mentions.
 - Longer ranges stay on the Doctor View.
 
+## Weekly Check-in
+
+- One screen for a week, Monday to Sunday: workouts, days each Habit was done, and average sleep.
+- Under the numbers, each open goal for the quarter and for the whole year is asked as a promise: yes, partly, no, or not due. "Not due" is for a goal that comes round less often than weekly.
+- Kenny answers. Daybreak shows the numbers and does not judge a goal from them.
+- From the second answer on, a goal shows how many of its last 4 answers were yes. Weeks it was not due are left out.
+- One thing to change is picked for the next week, and shows on Health and on that week's check-in.
+- Today offers it on Sunday, and on Monday if it was missed, until every goal is answered. With no goals, picking the change finishes it.
+- A week that crosses into a new quarter goes by its Sunday.
+- An answer keeps the goal's words as they were that week.
+
 ## Data
 
-- New rows for weight and food by day, Workouts, sessions, goals and Mentions. The Sleep Log's table gains the fourth energy level and the "not my own bed" mark.
+- New rows for weight and food by day, Workouts, sessions, goals, Mentions and Weekly Check-ins. The Sleep Log's table gains the fourth energy level and the "not my own bed" mark.
 - Rows are locked to their owner with row level security. Health information never goes to an outside service.
 - Offline works as it does in the Sleep Log.
 
