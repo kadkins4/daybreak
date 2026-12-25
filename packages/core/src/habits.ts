@@ -67,6 +67,14 @@ export function countAfterLongPress(count: number): number {
   return Math.max(0, count - 1);
 }
 
+/**
+ * A day's count after a walk or workout is taken out of the Log. `left` is
+ * how many of its kind the day still has. Each of those keeps its tick.
+ */
+export function countAfterRemoval(count: number, left: number): number {
+  return count > left ? countAfterLongPress(count) : count;
+}
+
 /** The status line for a Habit: "Done", "2 of 4" or "Not yet". */
 export function progressLabel(
   habit: Pick<Habit, "type" | "dailyNumber">,

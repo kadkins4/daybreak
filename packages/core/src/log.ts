@@ -43,6 +43,9 @@ export interface Move {
   session?: Session;
 }
 
+/** An open session is still being done, so it does not count yet. */
+export const moveCounts = (move: Move): boolean => !move.session?.open;
+
 /** What a day holds beyond the Sleep Log. Null means not answered. */
 export interface DayEntry {
   day: DayKey;
@@ -384,7 +387,7 @@ export function sessionsInWeek(
   for (let offset = 0; offset < 7; offset += 1) {
     const date = addDays(start, offset);
     const logged = (days[date]?.moves ?? []).filter(
-      (move) => move.kind === "workout" && !move.session?.open
+      (move) => move.kind === "workout" && moveCounts(move)
     ).length;
     sessions += Math.max(logged, habitDone(date) ? 1 : 0);
   }
