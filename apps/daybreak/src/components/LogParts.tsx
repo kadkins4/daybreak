@@ -9,7 +9,9 @@ import {
   nightAfter,
   nightForMorning,
   usualMeal,
+  weekdayOf,
   weightAverage,
+  workoutOn,
   workoutNames,
   type DayKey,
   type LogRow,
@@ -17,9 +19,12 @@ import {
   type Move,
   type SleepEntry,
 } from "@daybreak/core";
+import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Text, View } from "react-native";
 
+import { usePlans } from "@/lib/plans";
+import { useStartWorkout } from "@/lib/start-workout";
 import { useSky } from "@/lib/sky";
 import { useSleep } from "@/lib/sleep";
 import { useTickHabits } from "@/lib/tick-habits";
@@ -141,6 +146,12 @@ function MoveForm({
   const { days, saveDay } = useSleep();
   const now = useTimeOn(day);
   const tickHabits = useTickHabits();
+  const router = useRouter();
+  const { today } = useSky();
+  const { workouts } = usePlans();
+  const start = useStartWorkout();
+  const openSession = (id: string) =>
+    router.push(`/workouts/session?day=${day}&id=${id}`);
   const moves = days[day]?.moves ?? [];
   const saved = index === null ? undefined : moves[index];
   const [draft, setDraft] = useState<Move>({
@@ -159,16 +170,40 @@ function MoveForm({
           ),
         })
       : setDraft((current) => ({ ...current, ...patch }));
-  const known = workoutNames(days);
+  const plan = workoutOn(workouts.rows, weekdayOf(day));
+  const known = [
+    ...new Set([
+      ...workouts.rows
+        .filter((item) => !item.archived)
+        .map((item) => item.name),
+      ...workoutNames(days),
+    ]),
+  ];
   const names = [
     ...known,
     ...STARTERS.filter(
       (name) => !known.some((item) => item.toLowerCase() === name.toLowerCase())
     ),
-  ].slice(0, 6);
+  ].slice(0, 8);
 
   return (
     <View style={{ gap: 16 }}>
+      {saved?.session ? (
+        <TextButton
+          title={saved.session.open ? "Carry on" : "See the sets"}
+          filled
+          onPress={() => openSession(saved.session!.id)}
+        />
+      ) : kind === "workout" && !saved && plan && day === today ? (
+        <View style={{ gap: 8 }}>
+          <TextButton
+            title={`Start ${plan.name}`}
+            filled
+            onPress={() => openSession(start(plan, day))}
+          />
+          <Text style={mutedText}>Or log one that is already done.</Text>
+        </View>
+      ) : null}
       {kind === "workout" ? (
         <Field name="Which one">
           <View style={{ gap: 8 }}>
@@ -183,6 +218,8 @@ function MoveForm({
               label="Another workout"
               value={names.includes(move.name) ? "" : move.name}
               onSave={(name) => name && change({ name })}
+              // The Add button waits on a name, so it hears each letter.
+              onType={saved ? undefined : (name) => change({ name })}
               placeholder="Something else"
               maxLength={60}
             />

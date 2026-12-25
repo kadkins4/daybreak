@@ -45,6 +45,7 @@ import {
   startSound,
   stopSound,
 } from "./flightSound";
+import { newId } from "./id";
 import { readJson, writeJson } from "./storage";
 import { supabase } from "./supabase";
 import { currentPosition } from "./weather";
@@ -315,16 +316,6 @@ const waitingAirport = (queue: Waiting[]) => {
 };
 /** A summary is only worth showing for this long after the landing. */
 const SUMMARY_HOURS = 18;
-
-function newId(): string {
-  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
-    return crypto.randomUUID();
-  }
-  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
-    const r = Math.floor(Math.random() * 16);
-    return (c === "x" ? r : (r & 0x3) | 0x8).toString(16);
-  });
-}
 
 /** The plan a saved Journey is flying, or null if its airports are gone. */
 export function planOf(journey: Journey): FlightPlan | null {

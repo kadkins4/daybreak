@@ -17,7 +17,7 @@ before touching Expo APIs).
   of Kenny's sleep for his doctor. Built. It records and adds up, and gives
   no advice.
 - `docs/health-spec.md` and `docs/health-tickets.md`: the Log, Workouts and
-  Health. Being built now. This repo is public, so keep personal health and
+  Health. Built. This repo is public, so keep personal health and
   work details out of the docs.
 - `docs/journey-test.md`: Kenny's checklist for testing Journey by hand.
 - `docs/milestone-one-spec.md` and `docs/milestone-one-tickets.md`: Today

@@ -15,6 +15,7 @@ import {
   type SleepPatch,
 } from "./sleep";
 import { formatClock } from "./weather";
+import type { Session } from "./workout";
 
 export type MealSlot = "breakfast" | "lunch" | "dinner";
 export const MEAL_SLOTS: readonly [MealSlot, string][] = [
@@ -38,6 +39,8 @@ export interface Move {
   length: number | null;
   /** When it started, in minutes since midnight. */
   minutes: number | null;
+  /** What was done in it, when it was done from a Workout. */
+  session?: Session;
 }
 
 /** What a day holds beyond the Sleep Log. Null means not answered. */
@@ -124,6 +127,7 @@ const USUAL_TIME: Record<LogRowKind, number> = {
 const intoLog = (minutes: number) => (minutes - 4 * 60 + 1440) % 1440;
 
 function moveValue(move: Move): string {
+  if (move.session?.open) return "Going";
   return move.length === null ? "Done" : `${move.length} min`;
 }
 
@@ -131,12 +135,14 @@ function moveValue(move: Move): string {
  * A day as rows from waking to bed. Unfilled rows wait at their usual time.
  * `now` is minutes since midnight when the day is still going, or null for a
  * day that is over, where nothing is next and nothing is marked as missed.
+ * `planned` is the name of the day's Workout.
  */
 export function logRows(
   day: DayKey,
   nights: Nights,
   days: Days,
-  now: number | null
+  now: number | null,
+  planned: string | null = null
 ): LogRow[] {
   const night = nights[day];
   const after = nights[nightAfter(day)];
@@ -183,7 +189,8 @@ export function logRows(
       any = true;
       add(kind, move.name, moveValue(move), move.minutes, index);
     });
-    if (!any) add(kind, kind === "walk" ? "Walk" : "Workout", null);
+    if (!any)
+      add(kind, kind === "walk" ? "Walk" : (planned ?? "Workout"), null);
   }
   add(
     "energy",
@@ -377,7 +384,7 @@ export function sessionsInWeek(
   for (let offset = 0; offset < 7; offset += 1) {
     const date = addDays(start, offset);
     const logged = (days[date]?.moves ?? []).filter(
-      (move) => move.kind === "workout"
+      (move) => move.kind === "workout" && !move.session?.open
     ).length;
     sessions += Math.max(logged, habitDone(date) ? 1 : 0);
   }

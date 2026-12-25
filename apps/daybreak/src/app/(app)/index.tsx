@@ -6,12 +6,13 @@ import {
   deviceTimeZone,
   dialMarks,
   formatDayShort,
-  isDone,
   logRows,
   minutesIntoDay,
   moonPhase,
   sessionsInWeek,
   weatherAt,
+  weekdayOf,
+  workoutOn,
   type DialMark,
   type Habit,
 } from "@daybreak/core";
@@ -28,7 +29,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Glow } from "@/components/Glow";
 import { HabitRow, HabitSquare } from "@/components/HabitTiles";
-import { habitIcon } from "@/components/Icon";
 import { LogList } from "@/components/LogList";
 import { NoteBox } from "@/components/NoteBox";
 import { Splash } from "@/components/Splash";
@@ -38,11 +38,13 @@ import { RoundButton } from "@/components/RoundButton";
 import {
   JourneyButton,
   LogButton,
-  SleepButton,
+  HealthButton,
+  WorkoutButton,
   WeekDots,
 } from "@/components/TodayParts";
 import { useDaybreakData } from "@/lib/daybreak-data";
 import { useJourneys } from "@/lib/journey";
+import { usePlans, useWorkoutHabit } from "@/lib/plans";
 import { useSky } from "@/lib/sky";
 import { useSleep } from "@/lib/sleep";
 import { color, font, tile } from "@/lib/ui";
@@ -153,6 +155,8 @@ export default function Today() {
   const data = useDaybreakData();
   const journeys = useJourneys();
   const sleep = useSleep();
+  const plans = usePlans();
+  const habitDone = useWorkoutHabit();
 
   // Zero is today. One is yesterday, and so on back.
   const [daysBack, setDaysBack] = useState(0);
@@ -163,15 +167,11 @@ export default function Today() {
     day,
     sleep.entries,
     sleep.days,
-    daysBack === 0 ? minutesIntoDay(sky.now, deviceTimeZone()) : null
+    daysBack === 0 ? minutesIntoDay(sky.now, deviceTimeZone()) : null,
+    daysBack === 0 ? workoutOn(plans.workouts.rows, weekdayOf(day))?.name : null
   );
   const marks = dialMarks(day, sleep.entries, sleep.days);
-  const training = data.habits.filter(
-    (habit) => habitIcon(habit.name) === "bolt"
-  );
-  const sessions = sessionsInWeek(day, sleep.days, (date) =>
-    training.some((habit) => isDone(habit, data.countFor(habit.id, date)))
-  );
+  const sessions = sessionsInWeek(day, sleep.days, habitDone);
 
   const logo = useRef<ComponentRef<typeof View>>(null);
   const splash = (
@@ -211,7 +211,14 @@ export default function Today() {
 
   // Shown only while taps or Journey changes cannot be sent. It floats over
   // the page, so nothing moves when it comes and goes.
-  const unsent = data.waiting + journeys.waiting + sleep.waiting;
+  const unsent =
+    data.waiting +
+    journeys.waiting +
+    sleep.waiting +
+    plans.workouts.waiting +
+    plans.years.waiting +
+    plans.mentions.waiting +
+    plans.visits.waiting;
   const waiting =
     unsent > 0 ? (
       <View
@@ -380,8 +387,11 @@ export default function Today() {
                 <View style={{ flex: 1, gap: 12 }}>{habitRows}</View>
               )}
               <View style={{ flexDirection: "row", gap: 12 }}>
+                <WorkoutButton />
+              </View>
+              <View style={{ flexDirection: "row", gap: 12 }}>
                 <JourneyButton />
-                <SleepButton day={day} />
+                <HealthButton />
               </View>
             </View>
           </View>
@@ -457,8 +467,9 @@ export default function Today() {
         </View>
 
         <NoteBox key={day} day={day} />
-        <View style={{ flexDirection: "row" }}>
+        <View style={{ flexDirection: "row", gap: 12 }}>
           <LogButton day={day} rows={rows} />
+          <WorkoutButton />
         </View>
 
         {notice}
@@ -470,7 +481,7 @@ export default function Today() {
 
         <View style={{ flexDirection: "row", gap: 12 }}>
           <JourneyButton />
-          <SleepButton day={day} />
+          <HealthButton />
         </View>
       </ScrollView>
       {splash}

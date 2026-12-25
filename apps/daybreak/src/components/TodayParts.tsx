@@ -2,9 +2,9 @@ import {
   WEEKLY_TARGET,
   airportFor,
   formatFlightTime,
-  formatHours,
   secondsFlownAt,
-  sleepHours,
+  weekdayOf,
+  workoutOn,
   type DayKey,
   type LogRow,
 } from "@daybreak/core";
@@ -14,6 +14,7 @@ import { Pressable, Text, View } from "react-native";
 
 import { flightNow } from "@/lib/clock";
 import { useJourneys } from "@/lib/journey";
+import { usePlans } from "@/lib/plans";
 import { useSky } from "@/lib/sky";
 import { useSleep } from "@/lib/sleep";
 import { color, font, tile } from "@/lib/ui";
@@ -164,20 +165,60 @@ export function LogButton({ day, rows }: { day: DayKey; rows: LogRow[] }) {
   );
 }
 
-/** Rows whose title reads oddly after "Next:". */
-const NEXT: Partial<Record<LogRow["kind"], string>> = { sleep: "Last night" };
+/** Rows whose title is too long, or reads oddly, after "Next:". */
+const NEXT: Partial<Record<LogRow["kind"], string>> = {
+  sleep: "Last night",
+  energy: "Energy",
+  caffeine: "Caffeine",
+  dayNote: "Your day",
+};
 
-/** Opens past Nights, with last night's hours. */
-export function SleepButton({ day }: { day: DayKey }) {
+/** Opens the week's Workouts, or the one being done. */
+export function WorkoutButton() {
   const router = useRouter();
-  const { entries } = useSleep();
-  const hours = entries[day] ? sleepHours(entries[day]) : null;
+  const { today } = useSky();
+  const { days } = useSleep();
+  const { workouts } = usePlans();
+  const moves = (days[today]?.moves ?? []).filter(
+    (move) => move.kind === "workout"
+  );
+  const going = moves.find((move) => move.session?.open);
+  const planned = workoutOn(workouts.rows, weekdayOf(today));
+  const detail = going
+    ? `${going.name}, carry on`
+    : moves.length > 0
+      ? `${moves[0].name}, done`
+      : planned
+        ? `Today: ${planned.name}`
+        : workouts.rows.length > 0
+          ? "Rest day"
+          : "Plan your week";
   return (
     <PlaceButton
-      icon="moon"
-      title="Sleep"
-      detail={hours ? formatHours(hours.asleep) : "Past nights"}
-      onPress={() => router.push("/sleep")}
+      icon="dumbbell"
+      title="Workouts"
+      detail={detail}
+      lit={going !== undefined}
+      onPress={() =>
+        router.push(
+          going
+            ? `/workouts/session?day=${today}&id=${going.session!.id}`
+            : "/workouts"
+        )
+      }
+    />
+  );
+}
+
+/** Opens the last 7 days. */
+export function HealthButton() {
+  const router = useRouter();
+  return (
+    <PlaceButton
+      icon="heart"
+      title="Health"
+      detail="Last 7 days"
+      onPress={() => router.push("/health")}
     />
   );
 }

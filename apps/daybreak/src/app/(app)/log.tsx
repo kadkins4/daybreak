@@ -7,6 +7,8 @@ import {
   logRows,
   minutesIntoDay,
   nightForMorning,
+  weekdayOf,
+  workoutOn,
   type LogRow,
 } from "@daybreak/core";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -20,6 +22,7 @@ import { LogEditor } from "@/components/LogParts";
 import { NoteBox } from "@/components/NoteBox";
 import { RoundButton } from "@/components/RoundButton";
 import { TextButton, mutedText } from "@/components/SleepParts";
+import { usePlans } from "@/lib/plans";
 import { useSky } from "@/lib/sky";
 import { useSleep } from "@/lib/sleep";
 import { usePageTitle } from "@/lib/title";
@@ -34,6 +37,7 @@ export default function Log() {
   const insets = useSafeAreaInsets();
   const { now, today } = useSky();
   const sleep = useSleep();
+  const { workouts } = usePlans();
   const timeZone = deviceTimeZone();
   const asked = useLocalSearchParams<{ day?: string; open?: string }>();
 
@@ -58,7 +62,8 @@ export default function Log() {
     sleep.entries,
     sleep.days,
     // A calendar date opened before 4:00 am has only just begun.
-    day > today ? 4 * 60 : day === today ? minutesIntoDay(now, timeZone) : null
+    day > today ? 4 * 60 : day === today ? minutesIntoDay(now, timeZone) : null,
+    day >= today ? workoutOn(workouts.rows, weekdayOf(day))?.name : null
   );
   const logged = rows.filter((row) => row.state === "logged").length;
   const has = (kind: Adding) =>

@@ -56,10 +56,15 @@ Supplements, caffeine, drinks, wind-down and the Day Note stay on the Night that
 - An exercise can hold one link. Daybreak opens it where it lives and does not copy the video.
 - Finishing a session ticks the Workout Habit.
 
+- A session is kept on the day it was done, inside that day's walks and workouts, so it saves and works offline as the Log does.
+- The time there is trims a session: the AMRAP stays, then exercises in order while they fit at 2 minutes a set. One already begun is never dropped, and any can be brought back.
+- A new week can start from a sample: three lifts and a class.
+
 ## Weekly Target
 
 - A number of sessions in a week, Monday to Sunday.
-- Weeks met in a row make a run. A Freeze keeps the run through a missed week, and the week is shown as frozen, not as met.
+- Weeks met in a row make a run. A Freeze keeps the run through a missed week, and the week does not add to it.
+- A run starts with 2 Freezes. A missed week uses one by itself, and 4 weeks met earn one back, up to 2.
 - No red, and no daily streak for training.
 - Four sessions for now. On Today they are dots beside the Sun Dial, two on each side, with no words. A day with only its Workout Habit ticked counts as one.
 
