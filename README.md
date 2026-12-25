@@ -42,7 +42,9 @@ The Log holds a day in the order it happened: sleep, weight, meals, walks,
 workouts, energy and the evening. Any part can be filled at any time. A note
 such as "asleep at 10:30, up at 6:30, no drinks" is read on the screen by
 fixed rules, shown for checking, and saved with one tap. What happened shows
-as icons on the Sun Dial, and the week's workouts as dots beside it.
+as icons on the Sun Dial, and the week's workouts as dots beside it. An
+Evening Reminder can be turned on, and comes only when the Log is empty that
+day.
 
 ## Workouts and Health
 
@@ -115,7 +117,8 @@ sign-in and live sync.
 - `packages/core` is shared logic with tests: day rollover, streaks, moon
   phase, the colors that follow the sun, and the airports and flight rules
   for Journeys.
-- `supabase` holds the database migrations and the weather function.
+- `supabase` holds the database migrations and the functions for weather and the
+  Evening Reminder.
 
 Weather comes from [Open-Meteo](https://open-meteo.com) and place names from
 [OpenStreetMap](https://www.openstreetmap.org/copyright). Journey's map is
@@ -144,12 +147,13 @@ EXPO_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
 EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<publishable key>
 ```
 
-Build the database and the weather function from the repo:
+Build the database and the functions from the repo:
 
 ```
 pnpm dlx supabase link --project-ref <project-ref>
 pnpm dlx supabase db push --remote
 pnpm dlx supabase functions deploy weather --remote
+pnpm dlx supabase functions deploy evening-reminder --remote
 ```
 
 Every push to `main` runs the checks and deploys the web app to Vercel.

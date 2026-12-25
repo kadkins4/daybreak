@@ -84,6 +84,10 @@ _Avoid_: talking points
 Where a day is entered: one page per day, in the order it happened, by tap or by a spoken note. It takes over the Sleep Log's forms.
 _Avoid_: check-in, form, tracker
 
+**Evening Reminder**:
+One notification in the evening, sent only when nothing is in the Log for that day. Turned on for each screen, at the bottom of the Log.
+_Avoid_: alert, nag, nudge
+
 **Health**:
 The screen for looking back: the last 7 days, the Weekly Target, the Theme and Mentions. Nothing is entered on it.
 _Avoid_: dashboard, stats

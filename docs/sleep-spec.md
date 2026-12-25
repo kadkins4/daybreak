@@ -96,7 +96,7 @@ Changed on 2026-11-30 after his first night with it: starting sleep position was
 
 ## Out of scope
 
-- Reminders or notifications to fill a check.
+- Reminders to fill one check. The Evening Reminder covers the whole Log (see `docs/health-spec.md`).
 - Scores, targets or advice. The Sleep Log's own list of Nights is drawn as a chart for Kenny (changed 2026-12-17); the Doctor View stays as words and numbers.
 - CSV export.
 - A calendar view of Nights (parked in `docs/later.md`).
