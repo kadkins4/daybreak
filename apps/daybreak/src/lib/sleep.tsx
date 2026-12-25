@@ -21,6 +21,7 @@ import {
 } from "react";
 import { Platform } from "react-native";
 
+import { badValue } from "./rows";
 import { readJson, writeJson } from "./storage";
 import { supabase } from "./supabase";
 
@@ -90,16 +91,6 @@ function toRow(patch: SleepPatch): Record<string, unknown> {
     if (field in patch) row[COLUMNS[field]] = patch[field];
   }
   return row;
-}
-
-/**
- * True when the backend said a value itself is bad, so sending it again can
- * never work. A "not allowed" answer is different: that is what a signed-out
- * screen gets, and the change must be kept until he signs in again.
- */
-function badValue(error: unknown): boolean {
-  const code = (error as { code?: unknown } | null)?.code;
-  return typeof code === "string" && /^(22|23)[0-9A-Z]{3}$/.test(code);
 }
 
 const same = (a: unknown, b: unknown) =>

@@ -28,8 +28,8 @@ Designed at 1280 by 720, landscape. Padding 32, gaps 20.
 - **Three columns:** 300 px, flexible, 320 px.
   - **Left:** the note box, then the Log as a list that scrolls.
   - **Centre:** the Sun Dial with the weather inside it.
-  - **Right:** one row per Habit, sharing the height equally, then Journey
-    and Sleep as two small buttons side by side.
+  - **Right:** one row per Habit, sharing the height equally, then Workouts
+    at full width, and Journey and Health as two small buttons side by side.
 - **Habit row:** a round icon chip, the label (19 px, semibold), a status line
   ("2 of 4", "Done", or the habit's note), a segmented progress bar for
   increment Habits, and the streak at the right.
@@ -42,10 +42,10 @@ order:
 1. Header: "Today" and the date.
 2. The Sun Dial, up to 300 px, with the weather inside it and the week's dots
    beside it.
-3. The note box, then the Log button at full width. Its second line names the
-   next thing to fill.
+3. The note box, then Log and Workouts side by side. The Log's second line names
+   the next thing to fill, and Workouts names today's.
 4. Habits as small squares, four across: icon chip, label, progress.
-5. Journey and Sleep, side by side.
+5. Journey and Health, side by side.
 
 Top three, Up next and Morning Drive are left out until they work.
 

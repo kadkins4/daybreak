@@ -29,6 +29,7 @@ const CSS = `
   .sleep-print h1 { font-size: 16pt; margin: 0 0 2pt; }
   .sleep-print h2 { font-size: 11pt; margin: 12pt 0 4pt; }
   .sleep-print p { margin: 0; }
+  .sleep-print ul { margin: 0; padding-left: 14pt; }
   .sleep-print .muted { color: #444; }
   .sleep-print .numbers td { padding: 1pt 12pt 1pt 0; border: 0; }
   .sleep-print .notes { white-space: pre-wrap; }
@@ -65,54 +66,77 @@ const COLUMNS = [
   ["note", "Note"],
 ] as const;
 
-export function SleepPrint({ range, lines, notes, rows }: SleepPrintProps) {
+export function SleepPrint({
+  title = "Sleep log",
+  sections = [],
+  sleep = true,
+  range,
+  lines,
+  notes,
+  rows,
+}: SleepPrintProps) {
   return createPortal(
     <div className="sleep-print">
       <style>{CSS}</style>
-      <h1>Sleep log</h1>
-      <p className="muted">
-        {range}. Each row is one night, from the evening into the morning. Hours
-        asleep is hours in bed less the estimated time awake, where there is
-        one. Blank cells were not recorded.
-      </p>
-      <h2>Summary</h2>
-      <table className="numbers">
-        <tbody>
-          {lines.map(([name, value]) => (
-            <tr key={name}>
-              <td>{name}</td>
-              <td>
-                <strong>{value}</strong>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {notes.trim() ? (
+      <h1>{title}</h1>
+      {sections.map((section) => (
+        <section key={section.title}>
+          <h2>{section.title}</h2>
+          <ul>
+            {section.lines.map((line, index) => (
+              <li key={index}>{line}</li>
+            ))}
+          </ul>
+        </section>
+      ))}
+      {sleep ? (
         <>
-          <h2>Notes for the appointment</h2>
-          <p className="notes">{notes.trim()}</p>
+          {sections.length > 0 ? <h2>Sleep</h2> : null}
+          <p className="muted">
+            {range}. Each row is one night, from the evening into the morning.
+            Hours asleep is hours in bed less the estimated time awake, where
+            there is one. Blank cells were not recorded.
+          </p>
+          <h2>Summary</h2>
+          <table className="numbers">
+            <tbody>
+              {lines.map(([name, value]) => (
+                <tr key={name}>
+                  <td>{name}</td>
+                  <td>
+                    <strong>{value}</strong>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {notes.trim() ? (
+            <>
+              <h2>Notes for the appointment</h2>
+              <p className="notes">{notes.trim()}</p>
+            </>
+          ) : null}
+          <h2>Nights</h2>
+          <table className="nights">
+            <thead>
+              <tr>
+                {COLUMNS.map(([key, title]) => (
+                  <th key={key}>{title}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.night}>
+                  {COLUMNS.map(([key]) => (
+                    <td key={key}>{row[key]}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </>
       ) : null}
-      <h2>Nights</h2>
-      <table className="nights">
-        <thead>
-          <tr>
-            {COLUMNS.map(([key, title]) => (
-              <th key={key}>{title}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={row.night}>
-              {COLUMNS.map(([key]) => (
-                <td key={key}>{row[key]}</td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
     </div>,
     document.body
   );

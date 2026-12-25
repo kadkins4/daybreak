@@ -92,11 +92,15 @@ _Avoid_: dashboard, stats
 A named, reusable list of exercises, such as Lift A or Hot yoga. One day's go at it is a session, which can differ without changing the Workout.
 _Avoid_: routine, program
 
+**Session**:
+One day's go at a Workout: a copy of its exercises, with the sets done, swaps and additions.
+_Avoid_: instance, log (for a Workout)
+
 **Weekly Target**:
 How many sessions make a good week. Weeks met in a row are counted; days are not.
 
 **Freeze**:
-Keeps the run of weeks going through a missed one, which still shows as frozen.
+Keeps the run of weeks going through a missed one, which does not add to it. Used by itself, and earned back by weeks met.
 
 **Theme**:
 A short phrase the year leans towards. Goals sit under it.

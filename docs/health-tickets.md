@@ -36,11 +36,11 @@ The day's moments as icons on the Sun Dial, the Weekly Target as four dots besid
 
 ## Workouts
 
-### 6. Workouts and the week
+### 6. Workouts and the week (done)
 
-Make, edit and order Workouts, and set which one falls on which day. Until then a workout in the Log is a name, a start and a length.
+Make, edit and order Workouts, and set which one falls on which day.
 
-### 7. Doing a workout
+### 7. Doing a workout (done)
 
 Start, log sets and AMRAPs, swap once, add more, the 20-minute version, video links, and what to keep at the end.
 
@@ -48,12 +48,16 @@ Start, log sets and AMRAPs, swap once, add more, the 20-minute version, video li
 
 ## Health
 
-### 8. The last 7 days
+### 8. The last 7 days (done)
 
 The day lines, the averages, and the Weekly Target with Freezes.
 
 ## Goals and the doctor
 
-### 9. Theme and goals
+### 9. Theme and goals (done)
 
-### 10. Mentions on the Doctor View
+One Theme a year, with goals under it by quarter or for the whole year. From December on it opens on the coming year.
+
+### 10. Mentions on the Doctor View (done)
+
+Mentions, the last visit and what was said, and one print or share that carries the Mentions, the weight by month and the sleep report.

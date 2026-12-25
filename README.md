@@ -44,6 +44,14 @@ such as "asleep at 10:30, up at 6:30, no drinks" is read on the screen by
 fixed rules, shown for checking, and saved with one tap. What happened shows
 as icons on the Sun Dial, and the week's workouts as dots beside it.
 
+## Workouts and Health
+
+A week of workouts is planned once and changed on the spot: swap an exercise
+for today, add more, trim it to 20 minutes, or count rounds against a clock.
+At the end the changes are kept once, as a new workout, or for good. Health
+looks back on the last 7 days, the weeks in a row that met the target, the
+year's theme and goals, and what to tell the doctor.
+
 ## Colors that follow the sun
 
 Nothing on the screen is a fixed accent color. The accent, the glow at the

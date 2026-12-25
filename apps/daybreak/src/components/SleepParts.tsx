@@ -86,11 +86,14 @@ export function Field({
 
 export function TextButton({
   title,
+  spoken,
   onPress,
   filled,
   disabled,
 }: {
   title: string;
+  /** What a screen reader says, when the title is only a sign. */
+  spoken?: string;
   onPress: () => void;
   filled?: boolean;
   disabled?: boolean;
@@ -101,6 +104,7 @@ export function TextButton({
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
+      accessibilityLabel={spoken}
       style={({ pressed }) => ({
         minHeight: 44,
         paddingHorizontal: 18,
@@ -208,7 +212,7 @@ export function Choice<T extends string | number | boolean>({
 }
 
 /** Pills where any number can be chosen. */
-function MultiChoice<T extends string>({
+export function MultiChoice<T extends string>({
   label,
   options,
   value,
@@ -295,7 +299,7 @@ const QUARTERS = Array.from({ length: 60 / TIME_STEP_MINUTES }, (_, at) => ({
   title: `:${String(at * TIME_STEP_MINUTES).padStart(2, "0")}`,
 }));
 
-const pickerStyle = {
+export const pickerStyle = {
   ...input,
   paddingTop: 0,
   paddingBottom: 0,
@@ -418,6 +422,7 @@ export function SavedText({
   label,
   value,
   onSave,
+  onType,
   placeholder,
   maxLength,
   numeric,
@@ -428,6 +433,8 @@ export function SavedText({
   label: string;
   value: string;
   onSave: (text: string) => void;
+  /** Hears every keystroke, for a form whose button waits on the text. */
+  onType?: (text: string) => void;
   placeholder?: string;
   maxLength?: number;
   /** Digits only. */
@@ -458,15 +465,15 @@ export function SavedText({
     <TextInput
       aria-label={label}
       value={text}
-      onChangeText={(next) =>
-        setText(
-          numeric
-            ? next.replace(/\D/g, "")
-            : decimal
-              ? next.replace(",", ".").replace(/[^\d.]/g, "")
-              : next
-        )
-      }
+      onChangeText={(typed) => {
+        const next = numeric
+          ? typed.replace(/\D/g, "")
+          : decimal
+            ? typed.replace(",", ".").replace(/[^\d.]/g, "")
+            : typed;
+        setText(next);
+        onType?.(next);
+      }}
       onFocus={() => (focused.current = true)}
       onBlur={() => {
         focused.current = false;
