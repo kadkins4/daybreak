@@ -3,9 +3,16 @@ import {
   hasEarlierDay,
   conditionLabel,
   formatClock,
+  deviceTimeZone,
+  dialMarks,
   formatDayShort,
+  isDone,
+  logRows,
+  minutesIntoDay,
   moonPhase,
+  sessionsInWeek,
   weatherAt,
+  type DialMark,
   type Habit,
 } from "@daybreak/core";
 import { useRouter } from "expo-router";
@@ -21,15 +28,18 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Glow } from "@/components/Glow";
 import { HabitRow, HabitSquare } from "@/components/HabitTiles";
-import { Icon } from "@/components/Icon";
+import { habitIcon } from "@/components/Icon";
+import { LogList } from "@/components/LogList";
+import { NoteBox } from "@/components/NoteBox";
 import { Splash } from "@/components/Splash";
 import { SunDial } from "@/components/SunDial";
 import { Wordmark } from "@/components/Wordmark";
 import { RoundButton } from "@/components/RoundButton";
 import {
-  ComingButtons,
-  PlaceholderTile,
+  JourneyButton,
+  LogButton,
   SleepButton,
+  WeekDots,
 } from "@/components/TodayParts";
 import { useDaybreakData } from "@/lib/daybreak-data";
 import { useJourneys } from "@/lib/journey";
@@ -37,9 +47,6 @@ import { useSky } from "@/lib/sky";
 import { useSleep } from "@/lib/sleep";
 import { color, font, tile } from "@/lib/ui";
 import { usePageTitle } from "@/lib/title";
-
-const TASKS_MESSAGE = "Your top three Tasks will show here.";
-const EVENTS_MESSAGE = "Your next events will show here.";
 
 /** The weather, shown inside the Sun Dial. */
 function DialWeather({ scale }: { scale: number }) {
@@ -115,7 +122,7 @@ function DialWeather({ scale }: { scale: number }) {
   );
 }
 
-function Dial({ size }: { size: number }) {
+function Dial({ size, marks }: { size: number; marks: DialMark[] }) {
   const { minutes, sun, night, palette, now } = useSky();
   const moon = useMemo(() => moonPhase(now), [now]);
   return (
@@ -126,6 +133,7 @@ function Dial({ size }: { size: number }) {
       night={night}
       palette={palette}
       moon={moon}
+      marks={marks}
       label={
         `24 hour dial showing the ${night ? "moon" : "sun"} at ` +
         `${formatClock(minutes, true)}, with sunrise and sunset`
@@ -150,6 +158,20 @@ export default function Today() {
   const [daysBack, setDaysBack] = useState(0);
   const day = addDays(sky.today, -daysBack);
   const wide = width >= 900;
+
+  const rows = logRows(
+    day,
+    sleep.entries,
+    sleep.days,
+    daysBack === 0 ? minutesIntoDay(sky.now, deviceTimeZone()) : null
+  );
+  const marks = dialMarks(day, sleep.entries, sleep.days);
+  const training = data.habits.filter(
+    (habit) => habitIcon(habit.name) === "bolt"
+  );
+  const sessions = sessionsInWeek(day, sleep.days, (date) =>
+    training.some((habit) => isDone(habit, data.countFor(habit.id, date)))
+  );
 
   const logo = useRef<ComponentRef<typeof View>>(null);
   const splash = (
@@ -316,9 +338,19 @@ export default function Today() {
           <View
             style={{ flex: 1, flexDirection: "row", gap: 20, minHeight: 0 }}
           >
-            <View style={{ width: 300, gap: 16 }}>
-              <PlaceholderTile title="Top three" message={TASKS_MESSAGE} />
-              <PlaceholderTile title="Up next" message={EVENTS_MESSAGE} />
+            <View style={{ width: 300, gap: 12 }}>
+              <NoteBox key={day} day={day} />
+              <ScrollView
+                style={{ flex: 1 }}
+                showsVerticalScrollIndicator={false}
+              >
+                <LogList
+                  rows={rows}
+                  onPress={(row) =>
+                    router.push(`/log?day=${day}&open=${row.id}`)
+                  }
+                />
+              </ScrollView>
             </View>
 
             <View
@@ -329,7 +361,9 @@ export default function Today() {
                 justifyContent: "center",
               }}
             >
-              <Dial size={Math.round(413 * scale)} />
+              <WeekDots size={Math.round(413 * scale)} sessions={sessions}>
+                <Dial size={Math.round(413 * scale)} marks={marks} />
+              </WeekDots>
             </View>
 
             <View style={{ width: 320, gap: 12 }}>
@@ -345,8 +379,10 @@ export default function Today() {
               ) : (
                 <View style={{ flex: 1, gap: 12 }}>{habitRows}</View>
               )}
-              <ComingButtons />
-              <SleepButton />
+              <View style={{ flexDirection: "row", gap: 12 }}>
+                <JourneyButton />
+                <SleepButton day={day} />
+              </View>
             </View>
           </View>
         </View>
@@ -356,6 +392,8 @@ export default function Today() {
   }
 
   const column = Math.min(width, 480);
+  // Room for the week's dots on each side.
+  const dial = Math.min(300, column - 40 - 52);
   const square = Math.floor((column - 40 - 30) / 4);
 
   return (
@@ -413,11 +451,15 @@ export default function Today() {
         </View>
 
         <View style={{ alignSelf: "center" }}>
-          <Dial size={Math.min(320, column - 40)} />
+          <WeekDots size={dial} sessions={sessions}>
+            <Dial size={dial} marks={marks} />
+          </WeekDots>
         </View>
 
-        <ComingButtons />
-        <SleepButton />
+        <NoteBox key={day} day={day} />
+        <View style={{ flexDirection: "row" }}>
+          <LogButton day={day} rows={rows} />
+        </View>
 
         {notice}
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
@@ -426,16 +468,10 @@ export default function Today() {
           ))}
         </View>
 
-        <PlaceholderTile
-          title="Top three"
-          message={TASKS_MESSAGE}
-          minHeight={150}
-        />
-        <PlaceholderTile
-          title="Up next"
-          message={EVENTS_MESSAGE}
-          minHeight={150}
-        />
+        <View style={{ flexDirection: "row", gap: 12 }}>
+          <JourneyButton />
+          <SleepButton day={day} />
+        </View>
       </ScrollView>
       {splash}
     </View>

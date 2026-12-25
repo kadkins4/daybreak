@@ -36,6 +36,7 @@ export default function AppLayout() {
                 name="habits"
                 options={{ title: "Habits · Daybreak" }}
               />
+              <Stack.Screen name="log" options={{ title: "Log · Daybreak" }} />
               <Stack.Screen
                 name="sleep/index"
                 options={{ title: "Sleep · Daybreak" }}

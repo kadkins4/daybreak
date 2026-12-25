@@ -10,10 +10,14 @@ import { Platform, StyleSheet, View, useWindowDimensions } from "react-native";
 import { WordmarkArt } from "@/components/Wordmark";
 import { color, web } from "@/lib/ui";
 
+/** Every time below is written at full length and played at this share of it. */
+const PACE = 0.5;
+const ms = (full: number) => Math.round(full * PACE);
+
 /** How long the sunrise runs before the logo may leave for the header. */
-const INTRO_MS = 4300;
+const INTRO_MS = ms(4300);
 /** How long the logo takes to land and the screen to appear. */
-const LAND_MS = 1300;
+const LAND_MS = ms(1300);
 
 const RISE = "cubic-bezier(.2,.6,.2,1)";
 const SLIDE = "cubic-bezier(.5,0,.2,1)";
@@ -54,11 +58,11 @@ let played =
 const keyframed = (style: Record<string, unknown>) =>
   StyleSheet.create({ style: web(style) }).style;
 
-const fade = (ms: number, delay = 0) =>
+const fade = (length: number, delay = 0) =>
   web({
     transitionProperty: "opacity",
-    transitionDuration: `${ms}ms`,
-    transitionDelay: `${delay}ms`,
+    transitionDuration: `${ms(length)}ms`,
+    transitionDelay: `${ms(delay)}ms`,
   });
 
 /**
@@ -197,8 +201,8 @@ export function Splash({
                   animationKeyframes: [
                     { "0%": { opacity: 0 }, "100%": { opacity: 0.5 } },
                   ],
-                  animationDuration: "2400ms",
-                  animationDelay: "400ms",
+                  animationDuration: `${ms(2400)}ms`,
+                  animationDelay: `${ms(400)}ms`,
                   animationTimingFunction: "ease-out",
                   animationFillMode: "both",
                 }),
@@ -234,8 +238,8 @@ export function Splash({
                   animationKeyframes: [
                     { "0%": { opacity: 0 }, "100%": { opacity: 0.42 } },
                   ],
-                  animationDuration: "2400ms",
-                  animationDelay: "400ms",
+                  animationDuration: `${ms(2400)}ms`,
+                  animationDelay: `${ms(400)}ms`,
                   animationTimingFunction: "ease-out",
                   animationFillMode: "both",
                 }),
@@ -257,8 +261,8 @@ export function Splash({
                     animationKeyframes: [
                       { "0%": { opacity: 0 }, "100%": { opacity: strength } },
                     ],
-                    animationDuration: "1400ms",
-                    animationDelay: `${700 + index * 220}ms`,
+                    animationDuration: `${ms(1400)}ms`,
+                    animationDelay: `${ms(700 + index * 220)}ms`,
                     animationTimingFunction: "ease-out",
                     animationFillMode: "both",
                   }),
@@ -288,8 +292,8 @@ export function Splash({
                         "100%": { opacity: 0 },
                       },
                     ],
-                    animationDuration: "2000ms",
-                    animationDelay: `${1000 + index * 90}ms`,
+                    animationDuration: `${ms(2000)}ms`,
+                    animationDelay: `${ms(1000 + index * 90)}ms`,
                     animationTimingFunction: "ease-in-out",
                     animationFillMode: "both",
                   }),
@@ -316,7 +320,7 @@ export function Splash({
                     "100%": { transform: "scaleX(1)" },
                   },
                 ],
-                animationDuration: "900ms",
+                animationDuration: `${ms(900)}ms`,
                 animationTimingFunction: "ease-out",
                 animationFillMode: "both",
               }),
@@ -341,8 +345,8 @@ export function Splash({
                   : `translate(${startX - home.x}px, ${startY - home.y}px) ` +
                     `scale(${scale})`,
                 transitionProperty: "transform",
-                transitionDuration: "900ms",
-                transitionDelay: "300ms",
+                transitionDuration: `${ms(900)}ms`,
+                transitionDelay: `${ms(300)}ms`,
                 transitionTimingFunction: SLIDE,
               }),
             ]}
@@ -386,8 +390,8 @@ export function Splash({
                         "100%": { transform: "translate(0px, 0px) scale(1)" },
                       },
                     ],
-                    animationDuration: "3900ms",
-                    animationDelay: "300ms",
+                    animationDuration: `${ms(3900)}ms`,
+                    animationDelay: `${ms(300)}ms`,
                     animationFillMode: "both",
                   }),
                 ]}
@@ -407,8 +411,8 @@ export function Splash({
                       "100%": { opacity: 1, transform: "translateY(0px)" },
                     },
                   ],
-                  animationDuration: "1200ms",
-                  animationDelay: "1800ms",
+                  animationDuration: `${ms(1200)}ms`,
+                  animationDelay: `${ms(1800)}ms`,
                   animationTimingFunction: "cubic-bezier(.2,.7,.2,1)",
                   animationFillMode: "both",
                 }),

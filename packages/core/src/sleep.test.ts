@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   applySleepPatches,
   checkFilled,
-  dueCheck,
   emptySleepEntry,
   formatHours,
   formatNight,
@@ -88,55 +87,6 @@ describe("hours slept", () => {
       "10:30 PM to 4:30 AM, 6.0 hrs"
     );
     expect(sleepLine(entry("2026-11-29", { lightsOut: 1350 }))).toBeNull();
-  });
-});
-
-describe("dueCheck", () => {
-  const log = (...entries: SleepEntry[]) => {
-    const byDay = new Map(entries.map((item) => [item.day, item]));
-    return (day: string) => byDay.get(day);
-  };
-
-  it("asks for the Morning Check on waking", () => {
-    expect(dueCheck(at("2026-11-29T04:30"), SAN_DIEGO, log())).toEqual({
-      check: "morning",
-      day: "2026-11-29",
-    });
-  });
-
-  it("asks for the Evening Check when still up after midnight", () => {
-    expect(dueCheck(at("2026-11-29T00:30"), SAN_DIEGO, log())).toEqual({
-      check: "evening",
-      day: "2026-11-29",
-    });
-  });
-
-  it("asks for the Afternoon Check once the morning is filled", () => {
-    const filled = entry("2026-11-29", { lightsOut: 1350, wake: 270 });
-    expect(dueCheck(at("2026-11-29T10:00"), SAN_DIEGO, log(filled))).toBeNull();
-    expect(dueCheck(at("2026-11-29T14:00"), SAN_DIEGO, log(filled))).toEqual({
-      check: "afternoon",
-      day: "2026-11-29",
-    });
-  });
-
-  it("asks for tonight's Evening Check from 6:00 pm", () => {
-    expect(dueCheck(at("2026-11-29T21:00"), SAN_DIEGO, log())).toEqual({
-      check: "evening",
-      day: "2026-11-30",
-    });
-  });
-
-  it("has nothing due when all three are filled", () => {
-    const today = entry("2026-11-29", {
-      lightsOut: 1350,
-      wake: 270,
-      energy: "high",
-    });
-    const tonight = entry("2026-11-30", { windDown: true });
-    expect(
-      dueCheck(at("2026-11-29T21:00"), SAN_DIEGO, log(today, tonight))
-    ).toBeNull();
   });
 });
 
@@ -250,7 +200,7 @@ describe("the Doctor View", () => {
     expect(numbers.groggy).toEqual({ yes: 1, answered: 2 });
     expect(numbers.windDown).toEqual({ yes: 1, answered: 2 });
     expect(numbers.napped).toEqual({ yes: 0, answered: 1 });
-    expect(numbers.energy).toEqual({ low: 1, usual: 1, high: 0 });
+    expect(numbers.energy).toEqual({ low: 1, bitLow: 0, usual: 1, high: 0 });
     expect(numbers.sleptThrough).toEqual({ yes: 1, answered: 2 });
     expect(numbers.backToSleep).toEqual({ yes: 0, answered: 1 });
     expect(numbers.wakeReasons).toMatchObject({

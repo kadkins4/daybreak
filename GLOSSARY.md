@@ -20,7 +20,7 @@ _Avoid_: mobile app, bridge
 ### Screens and states
 
 **Today**:
-Daybreak's home screen: the day's weather, Habits, three Tasks, events, and taps to start Morning Drive or a Journey.
+Daybreak's home screen: the day's weather, Habits, the Log and the Weekly Target, and taps to start a Journey. Tasks, events and Morning Drive join later.
 _Avoid_: dashboard, home
 
 **Sun Dial**:
@@ -77,6 +77,34 @@ _Avoid_: export, report
 **Appointment Notes**:
 Free text Kenny writes for the appointment (what he has tried, his questions). Printed at the top of the Doctor View.
 _Avoid_: talking points
+
+### Health
+
+**Log**:
+Where a day is entered: one page per day, in the order it happened, by tap or by a spoken note. It takes over the Sleep Log's forms.
+_Avoid_: check-in, form, tracker
+
+**Health**:
+The screen for looking back: the last 7 days, the Weekly Target, the Theme and Mentions. Nothing is entered on it.
+_Avoid_: dashboard, stats
+
+**Workout**:
+A named, reusable list of exercises, such as Lift A or Hot yoga. One day's go at it is a session, which can differ without changing the Workout.
+_Avoid_: routine, program
+
+**Weekly Target**:
+How many sessions make a good week. Weeks met in a row are counted; days are not.
+
+**Freeze**:
+Keeps the run of weeks going through a missed one, which still shows as frozen.
+
+**Theme**:
+A short phrase the year leans towards. Goals sit under it.
+_Avoid_: resolution
+
+**Mention**:
+Something to bring up with the doctor, with when it started and whether it is gone.
+_Avoid_: symptom, issue
 
 ### Journeys
 
