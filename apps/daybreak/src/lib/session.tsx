@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 
+import { forgetReminder } from "./reminder";
 import { readJson } from "./storage";
 import { isConfigured, sessionKey, supabase } from "./supabase";
 
@@ -72,6 +73,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         return error ? error.message : null;
       },
       async signOut() {
+        // A signed-out screen gets no more reminders.
+        await forgetReminder();
         await supabase.auth.signOut();
       },
     }),

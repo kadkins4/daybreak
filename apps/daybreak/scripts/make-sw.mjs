@@ -70,6 +70,38 @@ async function page(request) {
   }
 }
 
+// The Evening Reminder, sent by supabase/functions/evening-reminder. A push
+// must always show something, or the iPhone stops allowing them.
+self.addEventListener("push", (event) => {
+  let message = {};
+  try {
+    message = event.data.json();
+  } catch {}
+  event.waitUntil(
+    self.registration.showNotification(message.title ?? "Daybreak", {
+      body: message.body ?? "Tap to open the Log.",
+      icon: "/icon-512.png",
+      tag: "evening-reminder",
+    })
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(
+    (async () => {
+      const [open] = await self.clients.matchAll({ type: "window" });
+      try {
+        await open.focus();
+        await open.navigate("/log");
+      } catch {
+        // Not open, or it cannot be moved from here.
+        await self.clients.openWindow("/log");
+      }
+    })()
+  );
+});
+
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.method !== "GET") return;

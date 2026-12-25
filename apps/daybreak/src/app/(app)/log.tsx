@@ -17,6 +17,7 @@ import { ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Glow } from "@/components/Glow";
+import { EveningReminder } from "@/components/EveningReminder";
 import { LogList } from "@/components/LogList";
 import { LogEditor } from "@/components/LogParts";
 import { NoteBox } from "@/components/NoteBox";
@@ -192,6 +193,7 @@ export default function Log() {
             ) : null}
           </>
         )}
+        {day === today ? <EveningReminder /> : null}
       </ScrollView>
     </View>
   );

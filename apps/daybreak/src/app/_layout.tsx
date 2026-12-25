@@ -61,7 +61,8 @@ export default function RootLayout() {
     });
   }, []);
 
-  // Tell iPhones which icon and name to use for "Add to Home Screen".
+  // Tell iPhones which icon and name to use for "Add to Home Screen". The
+  // manifest makes it open as an app, which notifications need.
   useEffect(() => {
     if (Platform.OS !== "web") return;
     const add = (tag: "link" | "meta", attributes: Record<string, string>) => {
@@ -71,6 +72,7 @@ export default function RootLayout() {
       }
       document.head.appendChild(element);
     };
+    add("link", { rel: "manifest", href: "/manifest.webmanifest" });
     add("link", { rel: "apple-touch-icon", href: "/apple-touch-icon.png" });
     add("meta", { name: "apple-mobile-web-app-title", content: "Daybreak" });
 
