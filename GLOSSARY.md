@@ -106,6 +106,10 @@ Keeps the run of weeks going through a missed one, which does not add to it. Use
 A short phrase the year leans towards. Goals sit under it.
 _Avoid_: resolution
 
+**Weekly Check-in**:
+A look back at one week, Monday to Sunday: what was logged, whether each goal for the quarter was kept, and one thing to change. Offered on Today on Sunday, and on Monday if missed.
+_Avoid_: review, retro
+
 **Mention**:
 Something to bring up with the doctor, with when it started and whether it is gone.
 _Avoid_: symptom, issue

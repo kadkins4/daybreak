@@ -61,3 +61,11 @@ One Theme a year, with goals under it by quarter or for the whole year. From Dec
 ### 10. Mentions on the Doctor View (done)
 
 Mentions, the last visit and what was said, and one print or share that carries the Mentions, the weight by month and the sleep report.
+
+## The week
+
+### 11. Weekly Check-in (done)
+
+The week's numbers, each goal asked as a promise, and one thing to change. Offered on Today on Sunday and Monday.
+
+- **Done when:** a week can be checked in from Today in under a minute, and the offer goes away once it is.

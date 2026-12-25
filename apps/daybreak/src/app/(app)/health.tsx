@@ -13,6 +13,7 @@ import {
   runLine,
   sessionsInWeek,
   weekRun,
+  weekStart,
   weightAverage,
   type DayLine,
 } from "@daybreak/core";
@@ -177,7 +178,7 @@ export default function Health() {
   const router = useRouter();
   const { today, accent } = useSky();
   const { entries, days, status } = useSleep();
-  const { workouts, years, mentions, visits } = usePlans();
+  const { workouts, years, mentions, visits, checks } = usePlans();
   const habitDone = useWorkoutHabit();
 
   const lines = lastWeek(today, entries, days);
@@ -199,6 +200,10 @@ export default function Health() {
       ? `${sessions} workouts this week. That is a good week.`
       : `${COUNT[sessions]} of ${COUNT[WEEKLY_TARGET].toLowerCase()} workouts done.` +
         (next ? ` ${next.workout.name} is next.` : "");
+  // The change picked at the last check-in is for this week.
+  const change = checks.rows.find(
+    (row) => row.id === addDays(weekStart(today), -7)
+  )?.change;
   const year = planYear(today);
   const plan = years.rows.find((item) => item.id === year);
   const current = mentionsSince(mentions.rows, lastVisit(visits.rows, today))
@@ -289,6 +294,14 @@ export default function Health() {
             </View>
           }
           onPress={() => router.push("/workouts")}
+        />
+      </View>
+      <View style={[tile(26), { paddingVertical: 6, paddingHorizontal: 14 }]}>
+        <ListRow
+          icon="check"
+          title="Weekly check-in"
+          detail={change ? `This week: ${change}` : "Did I keep my promises?"}
+          onPress={() => router.push("/week")}
         />
       </View>
       <View style={[tile(26), { paddingVertical: 6, paddingHorizontal: 14 }]}>

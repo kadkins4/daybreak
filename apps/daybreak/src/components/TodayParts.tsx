@@ -210,6 +210,20 @@ export function WorkoutButton() {
   );
 }
 
+/** Opens the Weekly Check-in. Shown only while one is due. */
+export function CheckInButton() {
+  const router = useRouter();
+  return (
+    <PlaceButton
+      icon="target"
+      title="Weekly check-in"
+      detail="Did I keep my promises?"
+      lit
+      onPress={() => router.push("/week")}
+    />
+  );
+}
+
 /** Opens the last 7 days. */
 export function HealthButton() {
   const router = useRouter();
