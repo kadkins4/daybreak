@@ -19,7 +19,10 @@ import {
   type WakeReason,
 } from "@daybreak/core";
 import {
+  memo,
+  useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type ComponentRef,
@@ -28,6 +31,7 @@ import {
 import {
   Modal,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -36,7 +40,7 @@ import {
 } from "react-native";
 
 import { useSky } from "@/lib/sky";
-import { color, font, noSelect, tile } from "@/lib/ui";
+import { color, font, noSelect, tile, web } from "@/lib/ui";
 
 import { Icon } from "./Icon";
 import { MarkIcon } from "./MarkIcon";
@@ -315,68 +319,197 @@ export const pickerStyle = {
   WebkitAppearance: "none",
 } as const;
 
-const HOURS_ACROSS = 6;
-const HOUR_ROWS = Array.from({ length: 24 / HOURS_ACROSS }, (_, row) =>
-  Array.from({ length: HOURS_ACROSS }, (_, at) => row * HOURS_ACROSS + at)
-);
+const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
 const STEPS = Array.from(
   { length: 60 / TIME_STEP_MINUTES },
   (_, at) => at * TIME_STEP_MINUTES
 );
-const PANEL = { width: 332, height: 330, edge: 12, gap: 6 } as const;
+const PANEL = { width: 264, height: 344, edge: 12, gap: 6 } as const;
+/** One row of a wheel, and how many rows show above and below the middle. */
+const ROW = 44;
+const ROWS_ASIDE = 2;
+/** Enough rows that a wheel seems to go round and round. */
+const WHEEL_ROWS = 240;
 
-/** One hour, or one finished time, in the time panel. */
-function TimeButton({
-  title,
-  spoken,
-  chosen,
-  disabled,
-  onPress,
+/** The numbers on a wheel. Kept apart so that spinning never redraws them. */
+const WheelRows = memo(function WheelRows({
+  values,
+  onPick,
 }: {
-  title: string;
-  spoken: string;
-  chosen: boolean;
-  disabled?: boolean;
-  onPress: () => void;
+  values: readonly number[];
+  onPick: (row: number) => void;
 }) {
-  const { accent } = useSky();
-  return (
+  return Array.from({ length: WHEEL_ROWS }, (_, row) => (
     <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      accessibilityRole="button"
-      accessibilityLabel={spoken}
-      aria-pressed={chosen}
-      style={({ pressed }) => ({
-        flex: 1,
-        height: 44,
-        borderRadius: 12,
-        borderWidth: 1,
+      key={row}
+      onPress={() => onPick(row)}
+      tabIndex={-1}
+      style={{
+        height: ROW,
         alignItems: "center",
         justifyContent: "center",
-        borderColor: chosen ? accent(0.55) : color.border,
-        backgroundColor: chosen ? accent(0.2) : "rgba(255,255,255,0.06)",
-        opacity: disabled ? 0.4 : pressed ? 0.7 : 1,
-      })}
+        ...web({ scrollSnapAlign: "center" }),
+      }}
     >
       <Text
         style={[
-          { fontFamily: font.medium, fontSize: 16, color: color.text },
+          { fontFamily: font.medium, fontSize: 22, color: color.text },
           noSelect,
         ]}
       >
-        {title}
+        {String(values[row % values.length]).padStart(2, "0")}
       </Text>
     </Pressable>
+  ));
+});
+
+/**
+ * A wheel of numbers that spins on its own, goes round past its end, and
+ * settles with one number in the middle. A tap on a number, or the arrow
+ * keys, turns it too.
+ */
+function Wheel({
+  label,
+  values,
+  value,
+  onChange,
+}: {
+  label: string;
+  values: readonly number[];
+  value: number;
+  onChange: (value: number) => void;
+}) {
+  const wheel = useRef<ComponentRef<typeof ScrollView>>(null);
+  // Starts in the middle of the rows, with room to spin both ways.
+  const [start] = useState(
+    () =>
+      Math.floor(WHEEL_ROWS / values.length / 2) * values.length +
+      values.indexOf(value)
+  );
+  const middle = useRef(start);
+  useLayoutEffect(() => {
+    wheel.current?.scrollTo({ y: start * ROW, animated: false });
+  }, [start]);
+  const turnTo = useCallback((row: number) => {
+    wheel.current?.scrollTo({ y: row * ROW, animated: true });
+  }, []);
+
+  return (
+    <View
+      role="spinbutton"
+      aria-label={label}
+      aria-valuemin={values[0]}
+      aria-valuemax={values[values.length - 1]}
+      aria-valuenow={value}
+      tabIndex={0}
+      onKeyDown={(event) => {
+        // The browser gives the key on the event itself.
+        const { key } = event as unknown as { key?: string };
+        const by = key === "ArrowDown" ? 1 : key === "ArrowUp" ? -1 : 0;
+        if (!by) return;
+        event.preventDefault();
+        turnTo(middle.current + by);
+      }}
+      style={{ flex: 1, height: ROW * (ROWS_ASIDE * 2 + 1) }}
+    >
+      <ScrollView
+        ref={wheel}
+        tabIndex={-1}
+        contentOffset={{ x: 0, y: start * ROW }}
+        showsVerticalScrollIndicator={false}
+        snapToInterval={ROW}
+        decelerationRate="fast"
+        scrollEventThrottle={16}
+        onScroll={(event) => {
+          const row = Math.round(event.nativeEvent.contentOffset.y / ROW);
+          if (row === middle.current || row < 0 || row >= WHEEL_ROWS) return;
+          middle.current = row;
+          onChange(values[row % values.length]);
+        }}
+        contentContainerStyle={{ paddingVertical: ROW * ROWS_ASIDE }}
+        style={web({
+          scrollSnapType: "y mandatory",
+          overscrollBehavior: "contain",
+          maskImage:
+            "linear-gradient(transparent, #000 42%, #000 58%, transparent)",
+        })}
+      >
+        <WheelRows values={values} onPick={turnTo} />
+      </ScrollView>
+    </View>
+  );
+}
+
+/** The two wheels, the hour and the quarter hour, and what they read. */
+function TimeWheels({
+  label,
+  start,
+  onTurn,
+}: {
+  label: string;
+  start: number;
+  onTurn: (minutes: number) => void;
+}) {
+  const { accent } = useSky();
+  const [hour, setHour] = useState(Math.floor(start / 60));
+  const [step, setStep] = useState(start % 60);
+  const time = hour * 60 + step;
+  useEffect(() => onTurn(time), [onTurn, time]);
+  return (
+    <>
+      <View
+        style={{
+          height: 24,
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+        }}
+      >
+        <Text style={{ ...mutedText, fontFamily: font.medium }}>{label}</Text>
+        <Text
+          aria-live="polite"
+          style={{ fontFamily: font.semibold, fontSize: 16, color: color.text }}
+        >
+          {militaryTime(time)}
+        </Text>
+      </View>
+      <View style={{ flexDirection: "row", gap: 8 }}>
+        <View
+          style={{
+            position: "absolute",
+            left: 0,
+            right: 0,
+            top: ROW * ROWS_ASIDE,
+            height: ROW,
+            borderRadius: 12,
+            borderWidth: 1,
+            borderColor: accent(0.55),
+            backgroundColor: accent(0.2),
+          }}
+        />
+        <Wheel
+          label={`${label} hour`}
+          values={HOURS}
+          value={hour}
+          onChange={setHour}
+        />
+        <Wheel
+          label={`${label} minutes`}
+          values={STEPS}
+          value={step}
+          onChange={setStep}
+        />
+      </View>
+    </>
   );
 }
 
 /**
  * A 24 hour clock time in quarter hours, shown as "2115". Tapping it opens
- * one panel: pick the hour, then one of its four times, which saves and
- * closes. Closing it any other way changes nothing. A time saved to the
- * minute before shows at its nearest quarter hour, and stays as saved until
- * it is changed.
+ * two wheels side by side, the hour and the quarter hour, each spun on its
+ * own. Done keeps what they read. So does tapping outside, once a wheel has
+ * been turned; Escape does not. A time saved to the minute before shows at its
+ * nearest quarter hour, and stays as saved until it is changed.
  */
 export function TimeField({
   label,
@@ -389,10 +522,15 @@ export function TimeField({
 }) {
   const screen = useWindowDimensions();
   const field = useRef<ComponentRef<typeof View>>(null);
-  const [place, setPlace] = useState<{ left: number; top: number } | null>(
-    null
-  );
-  const [hour, setHour] = useState<number | null>(null);
+  const [panel, setPanel] = useState<{
+    left: number;
+    top: number;
+    start: number;
+  } | null>(null);
+  const turned = useRef(0);
+  const onTurn = useCallback((minutes: number) => {
+    turned.current = minutes;
+  }, []);
   const shown = value === null ? null : nearestQuarter(value);
 
   // The panel sits under the field, or over it near the foot of the screen.
@@ -401,15 +539,20 @@ export function TimeField({
       const below = y + height + PANEL.gap;
       const fits = below + PANEL.height + PANEL.edge <= screen.height;
       const furthest = screen.width - PANEL.width - PANEL.edge;
-      setHour(shown === null ? null : Math.floor(shown / 60));
-      setPlace({
+      const now = new Date();
+      // An empty field starts its wheels at the time now.
+      const start =
+        shown ?? nearestQuarter(now.getHours() * 60 + now.getMinutes());
+      turned.current = start;
+      setPanel({
         left: Math.max(PANEL.edge, Math.min(x, furthest)),
         top: Math.max(PANEL.edge, fits ? below : y - PANEL.gap - PANEL.height),
+        start,
       });
     });
-  const close = () => setPlace(null);
-  const pick = (minutes: number | null) => {
-    onChange(minutes);
+  const close = () => setPanel(null);
+  const keep = () => {
+    if (turned.current !== shown) onChange(turned.current);
     close();
   };
 
@@ -422,7 +565,7 @@ export function TimeField({
           shown === null ? "not set" : militaryTime(shown)
         }`}
         aria-haspopup="dialog"
-        aria-expanded={place !== null}
+        aria-expanded={panel !== null}
         style={{
           ...input,
           flexDirection: "row",
@@ -443,9 +586,9 @@ export function TimeField({
           {shown === null ? "Set time" : militaryTime(shown)}
         </Text>
       </Pressable>
-      <Modal visible={place !== null} transparent onRequestClose={close}>
+      <Modal visible={panel !== null} transparent onRequestClose={close}>
         <Pressable
-          onPress={close}
+          onPress={() => (turned.current === panel?.start ? close() : keep())}
           accessible={false}
           tabIndex={-1}
           aria-hidden
@@ -454,82 +597,42 @@ export function TimeField({
             { backgroundColor: "rgba(0,0,0,0.45)" },
           ]}
         />
-        <View
-          role="group"
-          aria-label={label}
-          style={{
-            ...tile(20),
-            backgroundColor: "#1a1715",
-            position: "absolute",
-            left: place?.left,
-            top: place?.top,
-            width: PANEL.width,
-            maxWidth: screen.width - PANEL.edge * 2,
-            height: PANEL.height,
-            padding: 14,
-            justifyContent: "space-between",
-          }}
-        >
+        {panel ? (
           <View
+            role="group"
+            aria-label={label}
             style={{
-              height: 44,
-              flexDirection: "row",
-              alignItems: "center",
+              ...tile(20),
+              backgroundColor: "#1a1715",
+              position: "absolute",
+              left: panel.left,
+              top: panel.top,
+              width: PANEL.width,
+              height: PANEL.height,
+              padding: 14,
               justifyContent: "space-between",
             }}
           >
-            <Text
-              style={{
-                fontFamily: font.medium,
-                fontSize: 14,
-                color: color.muted,
-              }}
+            <TimeWheels label={label} start={panel.start} onTurn={onTurn} />
+            <View
+              style={{ flexDirection: "row", justifyContent: "space-between" }}
             >
-              {label}
-            </Text>
-            {value === null ? null : (
-              <TextButton
-                title="Clear"
-                spoken={`Clear ${label}`}
-                onPress={() => pick(null)}
-              />
-            )}
-          </View>
-          <View style={{ gap: PANEL.gap }}>
-            {HOUR_ROWS.map((hours) => (
-              <View
-                key={hours[0]}
-                style={{ flexDirection: "row", gap: PANEL.gap }}
-              >
-                {hours.map((item) => (
-                  <TimeButton
-                    key={item}
-                    title={militaryTime(item * 60).slice(0, 2)}
-                    spoken={`Hour ${item}`}
-                    chosen={hour === item}
-                    onPress={() => setHour(item)}
-                  />
-                ))}
-              </View>
-            ))}
-          </View>
-          <View style={{ flexDirection: "row", gap: PANEL.gap }}>
-            {STEPS.map((step) => {
-              const minutes = (hour ?? 0) * 60 + step;
-              const time = militaryTime(minutes);
-              return (
-                <TimeButton
-                  key={step}
-                  title={hour === null ? `:${time.slice(2)}` : time}
-                  spoken={hour === null ? `${step} minutes` : time}
-                  chosen={hour !== null && minutes === shown}
-                  disabled={hour === null}
-                  onPress={() => pick(minutes)}
+              {value === null ? (
+                <View />
+              ) : (
+                <TextButton
+                  title="Clear"
+                  spoken={`Clear ${label}`}
+                  onPress={() => {
+                    onChange(null);
+                    close();
+                  }}
                 />
-              );
-            })}
+              )}
+              <TextButton title="Done" onPress={keep} filled />
+            </View>
           </View>
-        </View>
+        ) : null}
       </Modal>
     </View>
   );

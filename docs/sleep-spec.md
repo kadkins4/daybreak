@@ -20,7 +20,7 @@ Terms in capitals are defined in `GLOSSARY.md`.
 
 There is no Save button. Each answer saves the moment it is given. Text saves when he leaves the field. The two times depend on each other, so they save as a pair once both are set.
 
-A time is one field showing a 24 hour time ("2115"). Tapping it opens the 24 hours, then the four quarter hours of the one he picks. Reports show the same times as AM and PM.
+A time is one field showing a 24 hour time ("2115"). Tapping it opens two wheels, the hour and the quarter hour, each spun on its own. Reports show the same times as AM and PM.
 
 **Evening Check**
 
