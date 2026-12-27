@@ -67,3 +67,9 @@ After Kenny stopped logging during a stressful stretch. The Evening Check gets "
 Kenny takes supplements through the day, not only at bedtime. They move out of the Evening Check into their own card above it. The name field lists every supplement he has logged before, newest first, and picking one fills the name and the last amount. Names are written "Name (Brand)". Amounts stay free text ("1 pill", "5 g", "200 mg"). Yesterday's list is still copied forward.
 
 - **Done when:** tapping a new supplement's name shows "Creatine (Thorne)" from an earlier Night, and picking it fills "5 g".
+
+### 12. One time field (done)
+
+Every time field, in the Sleep Log and the Log, is one field instead of an hour picker beside a minutes picker. It shows a 24 hour time with no colon ("0915", "2115"). Tapping it opens a panel as wide as the card, with two wheels side by side, 00 to 23 and 00, 15, 30, 45, each spun on its own and each going round past its end. An empty field starts at the time now. Done keeps the time, and so does tapping outside once a wheel has turned. Escape keeps nothing, and Clear empties the field. This replaces the two pickers from ticket 9. Times shown elsewhere, such as the Doctor View, stay as AM and PM.
+
+- **Done when:** lights out can be set to 2115 by spinning one wheel to 21 and the other to 15.

@@ -47,6 +47,16 @@ Supplements, caffeine, drinks, wind-down and the Day Note stay on the Night that
 - Daybreak shows what it understood before saving. Each line can be changed or removed.
 - What it could not read is kept as a note, in the words used. It never guesses a value.
 
+## Evening Reminder
+
+- One notification in the evening, only when the Log is empty for the day. Anything logged since waking stops it, such as the morning's sleep. A ticked Habit does not, since that is not in the Log.
+- Off until it is turned on, at the bottom of the Log, for each screen on its own. Times are 7, 8, 9 or 10 pm, and it starts at 9.
+- Turning it on sends one notification straight away, to show that they arrive.
+- It follows the screen's time zone. It is never sent twice in a day, and one that cannot be delivered within 2 hours is dropped.
+- On an iPhone it needs iOS 16.4 or later and Daybreak opened from the Home Screen.
+- It passes through the browser maker's service (Apple's on an iPhone), encrypted, and holds only fixed words. No answers from the Log are in it.
+- The database looks every 5 minutes (`supabase/migrations/20261225210000_evening_reminder.sql`) and calls the `evening-reminder` function only when one is due.
+
 ## Workouts
 
 - A Workout is a named list of exercises. Each is sets and reps, a time, or part of an AMRAP.
