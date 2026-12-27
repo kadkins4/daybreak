@@ -324,7 +324,9 @@ const STEPS = Array.from(
   { length: 60 / TIME_STEP_MINUTES },
   (_, at) => at * TIME_STEP_MINUTES
 );
-const PANEL = { width: 264, height: 344, edge: 12, gap: 6 } as const;
+const PANEL = { height: 344, edge: 12, gap: 6 } as const;
+/** The Log's column: how wide it gets, and the space at each side of it. */
+const COLUMN = { max: 560, side: 20 } as const;
 /** One row of a wheel, and how many rows show above and below the middle. */
 const ROW = 44;
 const ROWS_ASIDE = 2;
@@ -522,30 +524,29 @@ export function TimeField({
 }) {
   const screen = useWindowDimensions();
   const field = useRef<ComponentRef<typeof View>>(null);
-  const [panel, setPanel] = useState<{
-    left: number;
-    top: number;
-    start: number;
-  } | null>(null);
+  const [panel, setPanel] = useState<{ top: number; start: number } | null>(
+    null
+  );
   const turned = useRef(0);
   const onTurn = useCallback((minutes: number) => {
     turned.current = minutes;
   }, []);
   const shown = value === null ? null : nearestQuarter(value);
 
+  // As wide as the card the field is on.
+  const width = Math.min(screen.width, COLUMN.max) - COLUMN.side * 2;
+
   // The panel sits under the field, or over it near the foot of the screen.
   const open = () =>
-    field.current?.measureInWindow((x, y, _width, height) => {
+    field.current?.measureInWindow((_x, y, _width, height) => {
       const below = y + height + PANEL.gap;
       const fits = below + PANEL.height + PANEL.edge <= screen.height;
-      const furthest = screen.width - PANEL.width - PANEL.edge;
       const now = new Date();
       // An empty field starts its wheels at the time now.
       const start =
         shown ?? nearestQuarter(now.getHours() * 60 + now.getMinutes());
       turned.current = start;
       setPanel({
-        left: Math.max(PANEL.edge, Math.min(x, furthest)),
         top: Math.max(PANEL.edge, fits ? below : y - PANEL.gap - PANEL.height),
         start,
       });
@@ -605,9 +606,9 @@ export function TimeField({
               ...tile(20),
               backgroundColor: "#1a1715",
               position: "absolute",
-              left: panel.left,
+              left: (screen.width - width) / 2,
               top: panel.top,
-              width: PANEL.width,
+              width,
               height: PANEL.height,
               padding: 14,
               justifyContent: "space-between",
