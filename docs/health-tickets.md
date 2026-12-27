@@ -61,3 +61,11 @@ One Theme a year, with goals under it by quarter or for the whole year. From Dec
 ### 10. Mentions on the Doctor View (done)
 
 Mentions, the last visit and what was said, and one print or share that carries the Mentions, the weight by month and the sleep report.
+
+## Evening Reminder
+
+### Evening Reminder (built)
+
+One notification in the evening when the Log is empty for the day, turned on at the bottom of the Log.
+
+- **Done when:** it arrives on Kenny's iPhone on an evening with an empty Log, and stays away on one with something logged.
