@@ -7,9 +7,8 @@ import {
   hoursLine,
   nearestQuarter,
   matchSupplements,
+  militaryTime,
   sleepHours,
-  parseTimeField,
-  timeFieldValue,
   TIME_STEP_MINUTES,
   type SleepEntry,
   type SleepPatch,
@@ -20,16 +19,24 @@ import {
   type WakeReason,
 } from "@daybreak/core";
 import {
-  createElement,
   useEffect,
   useRef,
   useState,
+  type ComponentRef,
   type ReactNode,
 } from "react";
-import { Platform, Pressable, Text, TextInput, View } from "react-native";
+import {
+  Modal,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  useWindowDimensions,
+} from "react-native";
 
 import { useSky } from "@/lib/sky";
-import { color, font } from "@/lib/ui";
+import { color, font, noSelect, tile } from "@/lib/ui";
 
 import { Icon } from "./Icon";
 import { MarkIcon } from "./MarkIcon";
@@ -290,15 +297,6 @@ export const yesNo = (yes?: NightMark, no?: NightMark) => [
   { value: false, title: "No", mark: no },
 ];
 
-const HOURS = Array.from({ length: 24 }, (_, hour) => ({
-  value: String(hour),
-  title: `${hour % 12 || 12} ${hour < 12 ? "AM" : "PM"}`,
-}));
-const QUARTERS = Array.from({ length: 60 / TIME_STEP_MINUTES }, (_, at) => ({
-  value: String(at * TIME_STEP_MINUTES),
-  title: `:${String(at * TIME_STEP_MINUTES).padStart(2, "0")}`,
-}));
-
 export const pickerStyle = {
   ...input,
   paddingTop: 0,
@@ -317,12 +315,68 @@ export const pickerStyle = {
   WebkitAppearance: "none",
 } as const;
 
+const HOURS_ACROSS = 6;
+const HOUR_ROWS = Array.from({ length: 24 / HOURS_ACROSS }, (_, row) =>
+  Array.from({ length: HOURS_ACROSS }, (_, at) => row * HOURS_ACROSS + at)
+);
+const STEPS = Array.from(
+  { length: 60 / TIME_STEP_MINUTES },
+  (_, at) => at * TIME_STEP_MINUTES
+);
+const PANEL = { width: 332, height: 330, edge: 12, gap: 6 } as const;
+
+/** One hour, or one finished time, in the time panel. */
+function TimeButton({
+  title,
+  spoken,
+  chosen,
+  disabled,
+  onPress,
+}: {
+  title: string;
+  spoken: string;
+  chosen: boolean;
+  disabled?: boolean;
+  onPress: () => void;
+}) {
+  const { accent } = useSky();
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={spoken}
+      aria-pressed={chosen}
+      style={({ pressed }) => ({
+        flex: 1,
+        height: 44,
+        borderRadius: 12,
+        borderWidth: 1,
+        alignItems: "center",
+        justifyContent: "center",
+        borderColor: chosen ? accent(0.55) : color.border,
+        backgroundColor: chosen ? accent(0.2) : "rgba(255,255,255,0.06)",
+        opacity: disabled ? 0.4 : pressed ? 0.7 : 1,
+      })}
+    >
+      <Text
+        style={[
+          { fontFamily: font.medium, fontSize: 16, color: color.text },
+          noSelect,
+        ]}
+      >
+        {title}
+      </Text>
+    </Pressable>
+  );
+}
+
 /**
- * A clock time in quarter hours. On the web it is two pickers, the hour and
- * then :00, :15, :30 or :45, which on a phone open short wheels instead of
- * sixty minutes. Elsewhere it is typed as 24 hour "22:30" and rounded. A time
- * saved to the minute before shows at its nearest quarter hour, and stays as
- * saved until it is changed.
+ * A 24 hour clock time in quarter hours, shown as "2115". Tapping it opens
+ * one panel: pick the hour, then one of its four times, which saves and
+ * closes. Closing it any other way changes nothing. A time saved to the
+ * minute before shows at its nearest quarter hour, and stays as saved until
+ * it is changed.
  */
 export function TimeField({
   label,
@@ -333,87 +387,151 @@ export function TimeField({
   value: number | null;
   onChange: (minutes: number | null) => void;
 }) {
-  const [typed, setTyped] = useState(timeFieldValue(value));
-  if (Platform.OS === "web") {
-    const shown = value === null ? null : nearestQuarter(value);
-    const hour = shown === null ? null : Math.floor(shown / 60);
-    const quarter = shown === null ? 0 : shown % 60;
-    const picker = (
-      name: string,
-      selected: string,
-      options: { value: string; title: string }[],
-      onPick: (picked: string) => void,
-      flex: number,
-      disabled = false
-    ) =>
-      createElement(
-        "select",
-        {
-          "aria-label": name,
-          value: selected,
-          disabled,
-          onChange: (event: { target: { value: string } }) =>
-            onPick(event.target.value),
-          style: {
-            ...pickerStyle,
-            flex,
-            width: "100%",
-            opacity: disabled ? 0.5 : 1,
-          },
-        },
-        options.map((option) =>
-          createElement(
-            "option",
-            { key: option.value, value: option.value },
-            option.title
-          )
-        )
-      );
-    return (
-      <View
+  const screen = useWindowDimensions();
+  const field = useRef<ComponentRef<typeof View>>(null);
+  const [place, setPlace] = useState<{ left: number; top: number } | null>(
+    null
+  );
+  const [hour, setHour] = useState<number | null>(null);
+  const shown = value === null ? null : nearestQuarter(value);
+
+  // The panel sits under the field, or over it near the foot of the screen.
+  const open = () =>
+    field.current?.measureInWindow((x, y, _width, height) => {
+      const below = y + height + PANEL.gap;
+      const fits = below + PANEL.height + PANEL.edge <= screen.height;
+      const furthest = screen.width - PANEL.width - PANEL.edge;
+      setHour(shown === null ? null : Math.floor(shown / 60));
+      setPlace({
+        left: Math.max(PANEL.edge, Math.min(x, furthest)),
+        top: Math.max(PANEL.edge, fits ? below : y - PANEL.gap - PANEL.height),
+      });
+    });
+  const close = () => setPlace(null);
+  const pick = (minutes: number | null) => {
+    onChange(minutes);
+    close();
+  };
+
+  return (
+    <View ref={field} style={{ flex: 1, minWidth: 0 }}>
+      <Pressable
+        onPress={open}
+        accessibilityRole="button"
+        accessibilityLabel={`${label}, ${
+          shown === null ? "not set" : militaryTime(shown)
+        }`}
+        aria-haspopup="dialog"
+        aria-expanded={place !== null}
         style={{
-          flex: 1,
-          minWidth: 0,
-          height: 48,
+          ...input,
           flexDirection: "row",
-          gap: 6,
+          alignItems: "center",
         }}
       >
-        {picker(
-          `${label} hour`,
-          hour === null ? "" : String(hour),
-          [{ value: "", title: "--" }, ...HOURS],
-          (picked) =>
-            onChange(picked === "" ? null : Number(picked) * 60 + quarter),
-          3
-        )}
-        {picker(
-          `${label} minutes`,
-          String(quarter),
-          QUARTERS,
-          (picked) => {
-            if (hour !== null) onChange(hour * 60 + Number(picked));
-          },
-          2,
-          hour === null
-        )}
-      </View>
-    );
-  }
-  return (
-    <TextInput
-      aria-label={label}
-      value={typed}
-      onChangeText={(text) => {
-        setTyped(text);
-        const minutes = parseTimeField(text);
-        onChange(minutes === null ? null : nearestQuarter(minutes));
-      }}
-      placeholder="22:30"
-      placeholderTextColor={PLACEHOLDER}
-      inputMode="numeric"
-      style={[input, { flex: 1 }]}
-    />
+        <Text
+          numberOfLines={1}
+          style={[
+            {
+              fontFamily: font.regular,
+              fontSize: 16,
+              color: shown === null ? PLACEHOLDER : color.text,
+            },
+            noSelect,
+          ]}
+        >
+          {shown === null ? "Set time" : militaryTime(shown)}
+        </Text>
+      </Pressable>
+      <Modal visible={place !== null} transparent onRequestClose={close}>
+        <Pressable
+          onPress={close}
+          accessible={false}
+          tabIndex={-1}
+          aria-hidden
+          style={[
+            StyleSheet.absoluteFill,
+            { backgroundColor: "rgba(0,0,0,0.45)" },
+          ]}
+        />
+        <View
+          role="group"
+          aria-label={label}
+          style={{
+            ...tile(20),
+            backgroundColor: "#1a1715",
+            position: "absolute",
+            left: place?.left,
+            top: place?.top,
+            width: PANEL.width,
+            maxWidth: screen.width - PANEL.edge * 2,
+            height: PANEL.height,
+            padding: 14,
+            justifyContent: "space-between",
+          }}
+        >
+          <View
+            style={{
+              height: 44,
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "space-between",
+            }}
+          >
+            <Text
+              style={{
+                fontFamily: font.medium,
+                fontSize: 14,
+                color: color.muted,
+              }}
+            >
+              {label}
+            </Text>
+            {value === null ? null : (
+              <TextButton
+                title="Clear"
+                spoken={`Clear ${label}`}
+                onPress={() => pick(null)}
+              />
+            )}
+          </View>
+          <View style={{ gap: PANEL.gap }}>
+            {HOUR_ROWS.map((hours) => (
+              <View
+                key={hours[0]}
+                style={{ flexDirection: "row", gap: PANEL.gap }}
+              >
+                {hours.map((item) => (
+                  <TimeButton
+                    key={item}
+                    title={militaryTime(item * 60).slice(0, 2)}
+                    spoken={`Hour ${item}`}
+                    chosen={hour === item}
+                    onPress={() => setHour(item)}
+                  />
+                ))}
+              </View>
+            ))}
+          </View>
+          <View style={{ flexDirection: "row", gap: PANEL.gap }}>
+            {STEPS.map((step) => {
+              const minutes = (hour ?? 0) * 60 + step;
+              const time = militaryTime(minutes);
+              return (
+                <TimeButton
+                  key={step}
+                  title={hour === null ? `:${time.slice(2)}` : time}
+                  spoken={hour === null ? `${step} minutes` : time}
+                  chosen={hour !== null && minutes === shown}
+                  disabled={hour === null}
+                  onPress={() => pick(minutes)}
+                />
+              );
+            })}
+          </View>
+        </View>
+      </Modal>
+    </View>
   );
 }
 
