@@ -13,8 +13,8 @@ import {
   nightsInRange,
   nightForEvening,
   nightForMorning,
+  militaryTime,
   nearestQuarter,
-  parseTimeField,
   sleepHours,
   sleepLine,
   sleepNumberLines,
@@ -23,7 +23,6 @@ import {
   sleepRow,
   nightBar,
   nightMarks,
-  timeFieldValue,
   type SleepEntry,
 } from "./sleep";
 
@@ -108,14 +107,11 @@ describe("applySleepPatches", () => {
 });
 
 describe("time fields", () => {
-  it("reads and writes 24 hour values", () => {
-    expect(parseTimeField("22:30")).toBe(1350);
-    expect(parseTimeField("04:05:00")).toBe(245);
-    expect(parseTimeField("")).toBeNull();
-    expect(parseTimeField("25:00")).toBeNull();
-    expect(timeFieldValue(1350)).toBe("22:30");
-    expect(timeFieldValue(245)).toBe("04:05");
-    expect(timeFieldValue(null)).toBe("");
+  it("writes 24 hour times with no colon", () => {
+    expect(militaryTime(555)).toBe("0915");
+    expect(militaryTime(1275)).toBe("2115");
+    expect(militaryTime(0)).toBe("0000");
+    expect(militaryTime(1425)).toBe("2345");
   });
 
   it("rounds to the nearest quarter hour", () => {
