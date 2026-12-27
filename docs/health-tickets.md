@@ -69,3 +69,11 @@ Mentions, the last visit and what was said, and one print or share that carries 
 The week's numbers, each goal asked as a promise, and one thing to change. Offered on Today on Sunday and Monday.
 
 - **Done when:** a week can be checked in from Today in under a minute, and the offer goes away once it is.
+
+## Evening Reminder
+
+### Evening Reminder (built)
+
+One notification in the evening when the Log is empty for the day, turned on at the bottom of the Log.
+
+- **Done when:** it arrives on Kenny's iPhone on an evening with an empty Log, and stays away on one with something logged.

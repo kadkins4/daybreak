@@ -398,22 +398,11 @@ export function nearestQuarter(minutes: number): number {
   return (Math.round(minutes / step) * step) % 1440;
 }
 
-/** "22:30" from a time field as minutes since midnight, or null. */
-export function parseTimeField(value: string): number | null {
-  const match = /^(\d{1,2}):(\d{2})/.exec(value.trim());
-  if (!match) return null;
-  const hours = Number(match[1]);
-  const minutes = Number(match[2]);
-  if (hours > 23 || minutes > 59) return null;
-  return hours * 60 + minutes;
-}
-
-/** Minutes since midnight as a time field value, e.g. "22:30". */
-export function timeFieldValue(minutes: number | null): string {
-  if (minutes === null) return "";
+/** Minutes since midnight as a 24 hour time with no colon, e.g. "0915". */
+export function militaryTime(minutes: number): string {
   const whole = Math.floor(minutes);
   const pad = (value: number) => String(value).padStart(2, "0");
-  return `${pad(Math.floor(whole / 60) % 24)}:${pad(whole % 60)}`;
+  return `${pad(Math.floor(whole / 60) % 24)}${pad(whole % 60)}`;
 }
 
 /** A yes-or-no question added up: how many said yes, of how many answered. */

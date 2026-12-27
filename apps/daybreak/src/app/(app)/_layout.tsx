@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import { DaybreakDataProvider } from "@/lib/daybreak-data";
 import { JourneyProvider, databaseStore } from "@/lib/journey";
 import { PlansProvider } from "@/lib/plans";
+import { useReminderZone } from "@/lib/reminder";
 import { useSession } from "@/lib/session";
 import { SkyProvider } from "@/lib/sky";
 import { SleepProvider } from "@/lib/sleep";
@@ -16,6 +17,7 @@ export default function AppLayout() {
     () => (userId ? databaseStore(userId) : null),
     [userId]
   );
+  useReminderZone();
   if (!session || !journeys) return null;
   return (
     <DaybreakDataProvider userId={session.user.id}>

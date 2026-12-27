@@ -20,6 +20,8 @@ Terms in capitals are defined in `GLOSSARY.md`.
 
 There is no Save button. Each answer saves the moment it is given. Text saves when he leaves the field. The two times depend on each other, so they save as a pair once both are set.
 
+A time is one field showing a 24 hour time ("2115"). Tapping it opens two wheels, the hour and the quarter hour, each spun on its own. Reports show the same times as AM and PM.
+
 **Evening Check**
 
 - Last caffeine or stimulant: a time, or "None today".
@@ -96,7 +98,7 @@ Changed on 2026-11-30 after his first night with it: starting sleep position was
 
 ## Out of scope
 
-- Reminders or notifications to fill a check.
+- Reminders to fill one check. The Evening Reminder covers the whole Log (see `docs/health-spec.md`).
 - Scores, targets or advice. The Sleep Log's own list of Nights is drawn as a chart for Kenny (changed 2026-12-17); the Doctor View stays as words and numbers.
 - CSV export.
 - A calendar view of Nights (parked in `docs/later.md`).
