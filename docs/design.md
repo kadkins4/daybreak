@@ -47,6 +47,9 @@ order:
 4. Habits as small squares, four across: icon chip, label, progress.
 5. Journey and Health, side by side.
 
+On Sunday and Monday, while the Weekly Check-in is due, its button sits at full
+width under Log and Workouts, and above Workouts on wide screens.
+
 Top three, Up next and Morning Drive are left out until they work.
 
 Habit rows and squares show a label: the Habit's short name in capitals, one
