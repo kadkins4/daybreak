@@ -27,7 +27,7 @@ import { usePlans } from "@/lib/plans";
 import { useStartWorkout } from "@/lib/start-workout";
 import { useSky } from "@/lib/sky";
 import { useSleep } from "@/lib/sleep";
-import { useTickHabits } from "@/lib/tick-habits";
+import { useRemoveMove, useTickHabits } from "@/lib/tick-habits";
 
 import {
   Choice,
@@ -146,6 +146,7 @@ function MoveForm({
   const { days, saveDay } = useSleep();
   const now = useTimeOn(day);
   const tickHabits = useTickHabits();
+  const removeMove = useRemoveMove();
   const router = useRouter();
   const { today } = useSky();
   const { workouts } = usePlans();
@@ -251,7 +252,7 @@ function MoveForm({
           <TextButton
             title="Remove"
             onPress={() => {
-              saveDay(day, { moves: moves.filter((_, at) => at !== index) });
+              removeMove(day, saved);
               onDone();
             }}
           />

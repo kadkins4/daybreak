@@ -268,6 +268,38 @@ export function lastAmrap(
   return null;
 }
 
+/** Seconds left on an AMRAP's clock. Null before it starts. */
+export function amrapLeft(
+  amrap: NonNullable<Session["amrap"]>,
+  now: number
+): number | null {
+  if (!amrap.startedAt) return null;
+  const passed = (now - Date.parse(amrap.startedAt)) / 1000;
+  return Math.max(0, Math.ceil(amrap.minutes * 60 - passed));
+}
+
+/** A sound an AMRAP's clock still has to make, and how long until it. */
+export interface AmrapCue {
+  kind: "tick" | "end";
+  /** Milliseconds from now. */
+  wait: number;
+}
+
+/** The last three seconds counted down, then the end. None once it is over. */
+export function amrapCues(
+  amrap: NonNullable<Session["amrap"]>,
+  now: number
+): AmrapCue[] {
+  if (!amrap.startedAt) return [];
+  const end = Date.parse(amrap.startedAt) + amrap.minutes * 60_000 - now;
+  return [3, 2, 1, 0]
+    .map((seconds): AmrapCue => ({
+      kind: seconds === 0 ? "end" : "tick",
+      wait: end - seconds * 1000,
+    }))
+    .filter((cue) => cue.wait > 0);
+}
+
 export function roundsLabel(rounds: number, reps: number): string {
   const whole = `${rounds} ${rounds === 1 ? "round" : "rounds"}`;
   return reps > 0 ? `${whole} + ${reps} reps` : whole;
