@@ -1,5 +1,7 @@
 import { LANDING_SECONDS, TAKEOFF_SECONDS } from "@daybreak/core";
 
+import { ringNotes } from "./chime";
+
 /**
  * The sound of a flight, made in the browser with no audio files: engine
  * rumble from filtered noise and two low tones, a little cabin hiss, and a
@@ -170,7 +172,6 @@ export function stopSound(fadeSeconds: number) {
  */
 export function playChime(kind: "cabin" | "landing") {
   if (!engine) return;
-  const { context } = engine;
   const notes =
     kind === "cabin"
       ? [
@@ -182,26 +183,5 @@ export function playChime(kind: "cabin" | "landing") {
           { pitch: 659.3, at: 0.7 },
           { pitch: 784, at: 1.4 },
         ];
-  for (const note of notes) {
-    const start = context.currentTime + 0.05 + note.at;
-    const level = context.createGain();
-    level.gain.setValueAtTime(0, start);
-    level.gain.linearRampToValueAtTime(0.16, start + 0.015);
-    level.gain.exponentialRampToValueAtTime(0.0001, start + 1.8);
-    // Straight to the speakers, so it rings on as the engines fade.
-    level.connect(context.destination);
-    for (const [multiple, share] of [
-      [1, 1],
-      [2, 0.18],
-    ]) {
-      const tone = context.createOscillator();
-      tone.type = "sine";
-      tone.frequency.value = note.pitch * multiple;
-      const part = context.createGain();
-      part.gain.value = share;
-      tone.connect(part).connect(level);
-      tone.start(start);
-      tone.stop(start + 1.9);
-    }
-  }
+  ringNotes(engine.context, notes, 0.16);
 }

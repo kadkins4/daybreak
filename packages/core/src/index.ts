@@ -29,6 +29,7 @@ export {
 } from "./journey";
 export {
   countAfterLongPress,
+  countAfterRemoval,
   countAfterTap,
   currentStreak,
   doneDaysFor,
@@ -155,6 +156,7 @@ export {
   dialMarks,
   emptyDayEntry,
   logRows,
+  moveCounts,
   mealTimeNow,
   nightAfter,
   patchesForSaid,
@@ -176,6 +178,8 @@ export {
 } from "./log";
 export {
   DEFAULT_AMRAP_MINUTES,
+  amrapCues,
+  amrapLeft,
   exerciseLine,
   exercisesToKeep,
   fitSession,
@@ -196,6 +200,7 @@ export {
   toSessionExercise,
   weekdayOf,
   workoutOn,
+  type AmrapCue,
   type DoneSet,
   type Exercise,
   type ExerciseKind,
