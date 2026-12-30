@@ -4,6 +4,7 @@ import { Pressable, Text, View } from "react-native";
 import { EveningReminder } from "@/components/EveningReminder";
 import { ListRow } from "@/components/ListRow";
 import { Screen } from "@/components/Screen";
+import { SignOutButton } from "@/components/SignOutButton";
 import { Choice, Field, TextButton, mutedText } from "@/components/SleepParts";
 import { useDaybreakData } from "@/lib/daybreak-data";
 import { useSession } from "@/lib/session";
@@ -28,7 +29,7 @@ export default function Settings() {
   const settings = useSettings();
   const { habits } = useDaybreakData();
   const { weather, weatherIsFallback, locate } = useSky();
-  const { session, signOut } = useSession();
+  const { session } = useSession();
 
   return (
     <Screen title="Settings">
@@ -100,7 +101,7 @@ export default function Settings() {
       >
         <Text style={label}>Account</Text>
         <Text style={mutedText}>Signed in as {session?.user.email}</Text>
-        <TextButton title="Sign out" onPress={() => void signOut()} />
+        <SignOutButton />
       </View>
     </Screen>
   );

@@ -33,6 +33,8 @@ export interface Meal {
 
 /** A walk or a workout. */
 export interface Move {
+  /** Tells it from the others of its day. Missing on older ones. */
+  id?: string;
   kind: "walk" | "workout";
   name: string;
   /** How long it took, in minutes. */

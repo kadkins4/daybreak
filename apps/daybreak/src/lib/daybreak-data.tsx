@@ -18,6 +18,7 @@ import {
 } from "react";
 import { Platform } from "react-native";
 
+import { badValue } from "./rows";
 import { readJson, writeJson } from "./storage";
 import { supabase } from "./supabase";
 
@@ -208,9 +209,9 @@ export function DaybreakDataProvider({
     }
     setOutbox(pending);
 
-    if (toSave.length > 0) {
+    const put = async (entries: PendingEntry[]) => {
       const { error } = await supabase.from("habit_entries").upsert(
-        toSave.map((entry) => ({
+        entries.map((entry) => ({
           habit_id: entry.habitId,
           day: entry.day,
           count: entry.count,
@@ -218,7 +219,21 @@ export function DaybreakDataProvider({
         })),
         { onConflict: "habit_id,day" }
       );
-      if (error) return fail();
+      return error;
+    };
+    const refused = new Set<PendingEntry>();
+    if (toSave.length > 0) {
+      const error = await put(toSave);
+      if (error && !badValue(error)) return fail();
+      if (error) {
+        // One of them can never be saved. Send each alone, so that it does
+        // not hold up the others, and let it go.
+        for (const entry of toSave) {
+          const error = await put([entry]);
+          if (error && !badValue(error)) return fail();
+          if (error) refused.add(entry);
+        }
+      }
     }
     sending.current = false;
     setOffline(false);
@@ -227,7 +242,7 @@ export function DaybreakDataProvider({
     const remaining = { ...outboxRef.current };
     for (const entry of toSave) {
       const key = entryKey(entry.habitId, entry.day);
-      settled[key] = entry.count;
+      if (!refused.has(entry)) settled[key] = entry.count;
       const latest = remaining[key];
       if (!latest) continue;
       if (latest.count === entry.count) delete remaining[key];

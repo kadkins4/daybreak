@@ -27,6 +27,7 @@ export {
   type Flight,
   type Place,
 } from "./journey";
+export { mergeChanges } from "./merge";
 export {
   countAfterLongPress,
   countAfterRemoval,

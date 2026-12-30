@@ -31,6 +31,8 @@ const version = hash.digest("hex").slice(0, 12);
 const worker = `// Built by scripts/make-sw.mjs. Do not edit.
 const CACHE = "daybreak-${version}";
 const FILES = ${JSON.stringify(files)};
+// Files with a hash of their contents in their names.
+const NAMED = /^\\/(_expo\\/static|assets)\\/.*[.-][0-9a-f]{32}\\./;
 // How long to wait for the page from the network before using the copy.
 const PAGE_WAIT_MS = 4000;
 
@@ -38,7 +40,15 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {
       const cache = await caches.open(CACHE);
-      await cache.addAll(FILES.map((url) => new Request(url, { cache: "reload" })));
+      await Promise.all(
+        FILES.map(async (url) => {
+          // The same name means the same contents, so a file already here
+          // from the last version is not downloaded again.
+          const kept = NAMED.test(url) && (await caches.match(url));
+          if (kept) return cache.put(url, kept);
+          return cache.add(new Request(url, { cache: "reload" }));
+        })
+      );
       await self.skipWaiting();
     })()
   );
@@ -47,11 +57,12 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
-      for (const name of await caches.keys()) {
-        if (name.startsWith("daybreak-") && name !== CACHE) {
-          await caches.delete(name);
-        }
-      }
+      // The last version stays too, for a tab that was open during a deploy
+      // and still asks for its files. Names come back oldest first.
+      const old = (await caches.keys()).filter(
+        (name) => name.startsWith("daybreak-") && name !== CACHE
+      );
+      for (const name of old.slice(0, -1)) await caches.delete(name);
       await self.clients.claim();
     })()
   );
@@ -118,6 +129,11 @@ self.addEventListener("fetch", (event) => {
       caches
         .match(url.pathname, { cacheName: CACHE })
         .then((hit) => hit ?? fetch(request))
+    );
+  } else if (NAMED.test(url.pathname)) {
+    // A file of the last version, for a tab still running it.
+    event.respondWith(
+      caches.match(url.pathname).then((hit) => hit ?? fetch(request))
     );
   }
 });
