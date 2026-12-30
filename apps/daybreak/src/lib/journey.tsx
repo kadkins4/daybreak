@@ -6,15 +6,12 @@ import {
   milesFlownAt,
   nearestAirport,
   pausedPastRollover,
-  replay,
   secondsFlownAt,
   touchdownTime,
-  wasRefused,
   type Airport,
-  type FlightClock,
   type FlightPlan,
   type Place,
-  type QueuedChange,
+  type SyncRow,
 } from "@daybreak/core";
 import {
   createContext,
@@ -26,7 +23,6 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { Platform } from "react-native";
 
 import {
   DEFAULT_LAYERS,
@@ -46,201 +42,17 @@ import {
   stopSound,
 } from "./flightSound";
 import { newId } from "./id";
+import {
+  journeyColumns,
+  toJourney,
+  type Journey,
+  type Mode,
+} from "./journey-rows";
 import { readJson, writeJson } from "./storage";
-import { supabase } from "./supabase";
+import { useTable } from "./sync";
 import { currentPosition } from "./weather";
 
-export type Mode = "airplane" | "coffee_shop";
-
-/** One Journey, as every screen sees it. Times are in milliseconds. */
-export interface Journey extends FlightClock {
-  id: string;
-  /** A flight, or a stay at the coffee shop, which goes nowhere. */
-  mode: Mode;
-  origin: string;
-  /** Null for a Round Trip. */
-  destination: string | null;
-  outboundHeading: number | null;
-  plannedMiles: number;
-  focus: string | null;
-  tookOffAt: number;
-  pausedAt: number | null;
-  endedAt: number | null;
-  /** The airport it came down at. Null while it is in the air. */
-  landedAt: string | null;
-  milesEarned: number | null;
-  /** Where he really was at takeoff, when the screen shared it. */
-  takeoff: Place | null;
-}
-
-/** Where Journeys and the Current Airport are kept. */
-export interface JourneyStore {
-  /** Every Journey, newest first. */
-  list: () => Promise<Journey[]>;
-  add: (journey: Journey) => Promise<void>;
-  /** Changes a Journey, but only while it is in one of these statuses. */
-  change: (
-    id: string,
-    patch: Partial<Journey>,
-    onlyWhile: Journey["status"][]
-  ) => Promise<void>;
-  currentAirport: () => Promise<string | null>;
-  setCurrentAirport: (code: string) => Promise<void>;
-  /** Calls back when another screen changes a Journey. */
-  watch: (onChange: () => void) => () => void;
-}
-
-interface Row {
-  id: string;
-  mode: Mode;
-  origin: string;
-  destination: string | null;
-  outbound_heading: number | null;
-  planned_seconds: number;
-  planned_miles: number;
-  focus: string | null;
-  status: Journey["status"];
-  took_off_at: string;
-  flown_seconds: number;
-  resumed_at: string | null;
-  paused_at: string | null;
-  ended_at: string | null;
-  landed_at: string | null;
-  miles_earned: number | null;
-  takeoff_latitude: number | null;
-  takeoff_longitude: number | null;
-}
-
-const time = (value: string | null) => (value ? Date.parse(value) : null);
-const stamp = (value: number | null | undefined) =>
-  value == null ? null : new Date(value).toISOString();
-
-function fromRow(row: Row): Journey {
-  return {
-    id: row.id,
-    mode: row.mode ?? "airplane",
-    origin: row.origin,
-    destination: row.destination,
-    outboundHeading: row.outbound_heading,
-    plannedSeconds: row.planned_seconds,
-    plannedMiles: row.planned_miles,
-    focus: row.focus,
-    status: row.status,
-    tookOffAt: Date.parse(row.took_off_at),
-    flownSeconds: row.flown_seconds,
-    resumedAt: time(row.resumed_at),
-    pausedAt: time(row.paused_at),
-    endedAt: time(row.ended_at),
-    landedAt: row.landed_at,
-    milesEarned: row.miles_earned,
-    takeoff:
-      row.takeoff_latitude !== null && row.takeoff_longitude !== null
-        ? { latitude: row.takeoff_latitude, longitude: row.takeoff_longitude }
-        : null,
-  };
-}
-
-/** Only the columns that are being changed. */
-function toRow(journey: Partial<Journey>): Partial<Row> {
-  const row: Partial<Row> = {};
-  if ("id" in journey) row.id = journey.id;
-  if ("mode" in journey) row.mode = journey.mode;
-  if ("origin" in journey) row.origin = journey.origin;
-  if ("destination" in journey) row.destination = journey.destination;
-  if ("outboundHeading" in journey) {
-    row.outbound_heading = journey.outboundHeading;
-  }
-  if ("plannedSeconds" in journey) row.planned_seconds = journey.plannedSeconds;
-  if ("plannedMiles" in journey) row.planned_miles = journey.plannedMiles;
-  if ("focus" in journey) row.focus = journey.focus;
-  if ("status" in journey) row.status = journey.status;
-  if (journey.tookOffAt !== undefined) {
-    row.took_off_at = new Date(journey.tookOffAt).toISOString();
-  }
-  if (journey.flownSeconds !== undefined) {
-    row.flown_seconds = Math.round(journey.flownSeconds);
-  }
-  if ("resumedAt" in journey) row.resumed_at = stamp(journey.resumedAt);
-  if ("pausedAt" in journey) row.paused_at = stamp(journey.pausedAt);
-  if ("endedAt" in journey) row.ended_at = stamp(journey.endedAt);
-  if ("landedAt" in journey) row.landed_at = journey.landedAt;
-  if ("milesEarned" in journey) row.miles_earned = journey.milesEarned;
-  if ("takeoff" in journey) {
-    row.takeoff_latitude = journey.takeoff?.latitude ?? null;
-    row.takeoff_longitude = journey.takeoff?.longitude ?? null;
-  }
-  return row;
-}
-
-const COLUMNS =
-  "id, mode, origin, destination, outbound_heading, planned_seconds, " +
-  "planned_miles, focus, status, took_off_at, flown_seconds, resumed_at, " +
-  "paused_at, ended_at, landed_at, miles_earned, takeoff_latitude, " +
-  "takeoff_longitude";
-
-/** Journeys in the database, shared by every screen he is signed in on. */
-export function databaseStore(userId: string): JourneyStore {
-  return {
-    async list() {
-      const { data, error } = await supabase
-        .from("journeys")
-        .select(COLUMNS)
-        .order("took_off_at", { ascending: false });
-      if (error) throw error;
-      return (data as unknown as Row[]).map(fromRow);
-    },
-    async add(journey) {
-      const { error } = await supabase
-        .from("journeys")
-        .insert({ ...toRow(journey), user_id: userId });
-      if (error) throw error;
-    },
-    async change(id, patch, onlyWhile) {
-      const { error } = await supabase
-        .from("journeys")
-        .update(toRow(patch))
-        .eq("id", id)
-        .in("status", onlyWhile);
-      if (error) throw error;
-    },
-    async currentAirport() {
-      const { data, error } = await supabase
-        .from("settings")
-        .select("current_airport")
-        .maybeSingle();
-      if (error) throw error;
-      return data?.current_airport ?? null;
-    },
-    async setCurrentAirport(code) {
-      const { error } = await supabase
-        .from("settings")
-        .upsert(
-          { user_id: userId, current_airport: code },
-          { onConflict: "user_id" }
-        );
-      if (error) throw error;
-    },
-    watch(onChange) {
-      let subscribedBefore = false;
-      const channel = supabase
-        .channel(`journeys-${userId}`)
-        .on(
-          "postgres_changes",
-          { event: "*", schema: "public", table: "journeys" },
-          onChange
-        )
-        .subscribe((state) => {
-          if (state !== "SUBSCRIBED") return;
-          // After a dropped connection, catch up on anything missed.
-          if (subscribedBefore) onChange();
-          subscribedBefore = true;
-        });
-      return () => {
-        void supabase.removeChannel(channel);
-      };
-    },
-  };
-}
+export type { Journey, Mode } from "./journey-rows";
 
 /** What a new Journey needs to take off. */
 export interface Takeoff {
@@ -287,7 +99,6 @@ interface Journeys {
 
 const JourneyContext = createContext<Journeys | null>(null);
 
-const SAVED_AIRPORT = "daybreak.currentAirport";
 const SEEN = "daybreak.journey.seen";
 const MUTED = "daybreak.journey.muted";
 const LAYERS = "daybreak.journey.cafeLayers";
@@ -295,25 +106,6 @@ const LAYERS = "daybreak.journey.cafeLayers";
 /** Starts the sound that goes with a Mode. True when sound is available. */
 const startSoundFor = (mode: Mode) =>
   mode === "coffee_shop" ? startCafe() : startSound();
-/** How long to wait before trying again to send what is waiting. */
-const RETRY_MS = 5000;
-
-/** One change that has not reached the store yet. */
-type Waiting = QueuedChange<Journey> | { kind: "airport"; code: string };
-
-const journeyChanges = (queue: Waiting[]) =>
-  queue.filter(
-    (change): change is QueuedChange<Journey> => change.kind !== "airport"
-  );
-
-/** The Current Airport still waiting to be saved, if there is one. */
-const waitingAirport = (queue: Waiting[]) => {
-  for (let index = queue.length - 1; index >= 0; index -= 1) {
-    const change = queue[index];
-    if (change.kind === "airport") return change.code;
-  }
-  return null;
-};
 /** A summary is only worth showing for this long after the landing. */
 const SUMMARY_HOURS = 18;
 
@@ -336,140 +128,44 @@ export function planOf(journey: Journey): FlightPlan | null {
 const inProgress = (journey: Journey) =>
   journey.status === "flying" || journey.status === "paused";
 
+const toAirport = (row: SyncRow) =>
+  airportFor((row.current_airport as string) ?? "") ?? null;
+
 /**
  * Journeys for the whole app: the one in the air, the totals, the Current
  * Airport and the flight's sound. Every screen reads the same rows, and
  * time left is worked out from them, so nothing ticks in the database.
  */
 export function JourneyProvider({
-  store,
-  cacheKey,
+  userId,
   children,
 }: {
-  store: JourneyStore;
-  /** Names this user's saved copy on this screen. */
-  cacheKey: string;
+  userId: string;
   children: ReactNode;
 }) {
-  const [journeys, setJourneysState] = useState<Journey[]>([]);
-  const [ready, setReady] = useState(false);
+  const { status, waiting, items, sync } = useTable("journeys", toJourney);
+  const settings = useTable("settings", toAirport);
+  const { sync: settingsSync, status: settingsStatus } = settings;
   const [seen, setSeen] = useState<string | null | undefined>(undefined);
-  const [airportStatus, setAirportStatus] =
-    useState<Journeys["airportStatus"]>("idle");
-  const [airport, setAirport] = useState<Airport | null>(null);
+  // Whether a screen needs the Current Airport, and whether to ask for it.
+  const [wanted, setWanted] = useState(false);
+  const [pick, setPick] = useState(false);
   const [soundOn, setSoundOn] = useState(false);
   const [cafeLayers, setLayers] = useState<CafeLayers>(DEFAULT_LAYERS);
-  const journeysRef = useRef<Journey[]>([]);
   const savedMuted = useRef(false);
-  const saved = `daybreak.journeys.${cacheKey}`;
-  const outboxKey = `daybreak.journey.outbox.${cacheKey}`;
-  // Changes are kept here in order until the store has them, so a dropped
-  // connection loses nothing.
-  const outbox = useRef<Waiting[]>([]);
-  const [waiting, setWaiting] = useState(0);
-  // True once a send has failed, so a change on its way out is not counted.
-  const [stuck, setStuck] = useState(false);
-  const sending = useRef(false);
-  const retry = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const setOutbox = useCallback(
-    (next: Waiting[]) => {
-      outbox.current = next;
-      setWaiting(next.length);
-      void writeJson(outboxKey, next);
-    },
-    [outboxKey]
+  const journeys = useMemo(
+    () => Object.values(items).sort((a, b) => b.tookOffAt - a.tookOffAt),
+    [items]
   );
 
-  const setJourneys = useCallback(
-    (next: Journey[]) => {
-      journeysRef.current = next;
-      setJourneysState(next);
-      void writeJson(saved, next);
-    },
-    [saved]
-  );
-
-  const showAirport = useCallback((code: string | null | undefined) => {
-    const found = code ? airportFor(code) : undefined;
-    if (!found) return false;
-    setAirport(found);
-    setAirportStatus("ready");
-    void writeJson(SAVED_AIRPORT, found.code);
-    return true;
-  }, []);
-
-  const refresh = useCallback(async () => {
-    try {
-      const [list, code] = await Promise.all([
-        store.list(),
-        store.currentAirport(),
-      ]);
-      // Anything still waiting to be sent goes back on top of the truth.
-      setJourneys(replay(list, journeyChanges(outbox.current)));
-      showAirport(waitingAirport(outbox.current) ?? code);
-    } catch (error) {
-      console.warn("Could not read Journeys", error);
-    } finally {
-      // Offline, the picker still opens with what this screen last knew.
-      setReady(true);
-    }
-  }, [store, setJourneys, showAirport]);
-
-  /** Sends what is waiting, oldest first, and stops at the first failure. */
-  const send = useCallback(async () => {
-    if (sending.current) return;
-    sending.current = true;
-    if (retry.current) clearTimeout(retry.current);
-    retry.current = null;
-    let changed = false;
-    try {
-      while (outbox.current.length > 0) {
-        const change = outbox.current[0];
-        try {
-          if (change.kind === "add") await store.add(change.item);
-          else if (change.kind === "change") {
-            await store.change(change.id, change.patch, change.onlyWhile);
-          } else await store.setCurrentAirport(change.code);
-          setOutbox(outbox.current.slice(1));
-          changed = true;
-        } catch (error) {
-          if (!wasRefused(error)) {
-            setStuck(true);
-            retry.current = setTimeout(() => void send(), RETRY_MS);
-            break;
-          }
-          console.warn("The Journey change was refused", error);
-          // A Journey that could not be added takes what followed with it:
-          // those changes were all made on top of it.
-          setOutbox(change.kind === "add" ? [] : outbox.current.slice(1));
-          changed = true;
-        }
-      }
-    } finally {
-      sending.current = false;
-    }
-    if (outbox.current.length === 0) setStuck(false);
-    if (changed && outbox.current.length === 0) void refresh();
-  }, [store, setOutbox, refresh]);
-
-  const queue = useCallback(
-    (change: Waiting) => {
-      setOutbox([...outbox.current, change]);
-      void send();
-    },
-    [setOutbox, send]
-  );
-
-  // What this screen last knew, then the truth, then live changes.
+  // What was chosen and seen on this screen.
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const [list, lastSeen, muted, unsent, layers] = await Promise.all([
-        readJson<Journey[]>(saved),
+      const [lastSeen, muted, layers] = await Promise.all([
         readJson<string>(SEEN),
         readJson<boolean>(MUTED),
-        readJson<Waiting[]>(outboxKey),
         readJson<Partial<CafeLayers>>(LAYERS),
       ]);
       if (cancelled) return;
@@ -478,65 +174,54 @@ export function JourneyProvider({
         setLayers(chosen);
         setCafeLayers(chosen);
       }
-      if (unsent?.length && outbox.current.length === 0) {
-        outbox.current = unsent;
-        setWaiting(unsent.length);
-      }
       savedMuted.current = muted === true;
       setSeen(lastSeen);
-      if (list && journeysRef.current.length === 0) {
-        journeysRef.current = list;
-        setJourneysState(list);
-        setReady(true);
-      }
-      if (outbox.current.length > 0) void send();
-      else void refresh();
     })();
-    const stop = store.watch(() => void refresh());
-    const wake = () => {
-      if (outbox.current.length > 0) void send();
-      else void refresh();
-    };
-    const onShow = () => {
-      if (document.visibilityState === "visible") wake();
-    };
-    if (Platform.OS === "web") {
-      document.addEventListener("visibilitychange", onShow);
-      window.addEventListener("online", wake);
-    }
     return () => {
       cancelled = true;
-      stop();
-      if (retry.current) clearTimeout(retry.current);
-      if (Platform.OS === "web") {
-        document.removeEventListener("visibilitychange", onShow);
-        window.removeEventListener("online", wake);
-      }
     };
-  }, [store, saved, outboxKey, refresh, send]);
+  }, []);
 
-  /** Changes one Journey here at once, then in the store. */
+  /** Changes a Journey, but only while it is in one of these statuses. */
   const apply = useCallback(
     (id: string, patch: Partial<Journey>, onlyWhile: Journey["status"][]) => {
-      setJourneys(
-        journeysRef.current.map((journey) =>
-          journey.id === id && onlyWhile.includes(journey.status)
-            ? { ...journey, ...patch }
-            : journey
-        )
-      );
-      queue({ kind: "change", id, patch, onlyWhile });
+      const now = sync.getState().rows[id]?.status as Journey["status"];
+      if (onlyWhile.includes(now)) sync.save(id, journeyColumns(patch));
     },
-    [setJourneys, queue]
+    [sync]
   );
 
   const moveTo = useCallback(
-    (next: Airport) => {
-      showAirport(next.code);
-      queue({ kind: "airport", code: next.code });
-    },
-    [showAirport, queue]
+    (next: Airport) =>
+      settingsSync.save(userId, { current_airport: next.code }),
+    [settingsSync, userId]
   );
+
+  // The first time, the Current Airport is the one nearest to where he is.
+  const airport = settings.items[userId] ?? null;
+  const lost = wanted && !airport && settingsStatus !== "loading";
+  useEffect(() => {
+    if (!lost) return;
+    let cancelled = false;
+    (async () => {
+      // With no connection there may be one saved already, so none is guessed.
+      const position =
+        settingsStatus === "ready" ? await currentPosition() : null;
+      if (cancelled) return;
+      if (position) moveTo(nearestAirport(position));
+      else setPick(true);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [lost, settingsStatus, moveTo]);
+  const airportStatus: Journeys["airportStatus"] = airport
+    ? "ready"
+    : pick
+      ? "pick"
+      : wanted
+        ? "loading"
+        : "idle";
 
   /** Ends a Journey: where it came down and what it earned. */
   const ending = useRef(new Set<string>());
@@ -710,7 +395,7 @@ export function JourneyProvider({
         ? ended
         : null;
     return {
-      ready,
+      ready: status !== "loading",
       active,
       summary,
       latest,
@@ -719,9 +404,13 @@ export function JourneyProvider({
         .filter((journey) => journey.outboundHeading !== null)
         .slice(0, 4)
         .map((journey) => journey.outboundHeading as number),
-      waiting: stuck ? waiting : 0,
+      waiting,
       takeOff: ({ mode = "airplane", plan, focus, position }) => {
-        if (journeysRef.current.some(inProgress)) return;
+        if (
+          Object.values(sync.getState().rows).map(toJourney).some(inProgress)
+        ) {
+          return;
+        }
         const now = flightNow();
         const journey: Journey = {
           id: newId(),
@@ -742,10 +431,9 @@ export function JourneyProvider({
           milesEarned: null,
           takeoff: position,
         };
-        setJourneys([journey, ...journeysRef.current]);
         // The punch is a tap, which is what lets a browser start sound.
         if (!savedMuted.current && startSoundFor(mode)) setSoundOn(true);
-        queue({ kind: "add", item: journey });
+        sync.save(journey.id, journeyColumns(journey));
       },
       pause: () => {
         if (active?.status !== "flying") return;
@@ -799,31 +487,11 @@ export function JourneyProvider({
       airportStatus,
       airport,
       chooseAirport: moveTo,
-      findAirport: () => {
-        if (airportStatus !== "idle") return;
-        setAirportStatus("loading");
-        (async () => {
-          // What this screen last knew, so the map opens at once.
-          const shown = showAirport(await readJson<string>(SAVED_AIRPORT));
-          let code: string | null = null;
-          let failed = false;
-          try {
-            code = await store.currentAirport();
-          } catch {
-            failed = true;
-          }
-          if (showAirport(waitingAirport(outbox.current) ?? code)) return;
-          // Offline, or the lookup failed: keep what this screen last knew.
-          if (failed && shown) return;
-          const position = await currentPosition();
-          if (position) moveTo(nearestAirport(position));
-          else if (!shown) setAirportStatus("pick");
-        })();
-      },
+      findAirport: () => setWanted(true),
     };
   }, [
     journeys,
-    ready,
+    status,
     active,
     seen,
     soundOn,
@@ -831,14 +499,10 @@ export function JourneyProvider({
     airportStatus,
     airport,
     waiting,
-    stuck,
-    store,
+    sync,
     apply,
     divert,
     moveTo,
-    queue,
-    setJourneys,
-    showAirport,
   ]);
 
   return (

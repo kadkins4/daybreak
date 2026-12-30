@@ -114,24 +114,10 @@ export function doneDaysFor(
   return done;
 }
 
-/** A count changed on this screen that the backend has not confirmed yet. */
-export interface PendingCount {
-  /** What the backend held when the first of these taps was made. */
-  base: number;
-  /** What this screen shows now. */
-  count: number;
-}
-
 /**
- * What to save when pending taps finally reach the backend. The taps are
- * added on top of whatever is there now, so taps made offline on one screen
- * and taps made meanwhile on another both count. Returns null when the
- * backend already holds this screen's count and there is nothing to save.
+ * A day's count once taps on two screens are put together. This screen's
+ * taps since `base` go on top of what the backend holds now, so both count.
  */
-export function mergePending(
-  pending: PendingCount,
-  saved: number
-): number | null {
-  if (saved === pending.count) return null;
-  return Math.max(0, saved + (pending.count - pending.base));
+export function mergeTaps(base: number, count: number, saved: number): number {
+  return Math.max(0, saved + count - base);
 }

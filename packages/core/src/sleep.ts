@@ -325,18 +325,6 @@ export function nightLogged(entry: SleepEntry | undefined): boolean {
   );
 }
 
-/** Saved entries with this screen's unsent changes laid over them. */
-export function applySleepPatches(
-  entries: Readonly<Record<DayKey, SleepEntry>>,
-  patches: Readonly<Record<DayKey, SleepPatch>>
-): Record<DayKey, SleepEntry> {
-  const next = { ...entries };
-  for (const [day, patch] of Object.entries(patches)) {
-    next[day] = { ...(next[day] ?? emptySleepEntry(day)), ...patch, day };
-  }
-  return next;
-}
-
 /** A run of Nights ending at one, newest first. */
 export function lastNights(end: DayKey, count: number): DayKey[] {
   return Array.from({ length: count }, (_, index) => addDays(end, -index));

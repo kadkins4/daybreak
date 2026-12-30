@@ -22,6 +22,10 @@ export async function writeJson(key: string, value: unknown): Promise<void> {
   }
 }
 
+export async function removeSaved(keys: string[]): Promise<void> {
+  await AsyncStorage.multiRemove(keys);
+}
+
 /** Choices about this screen, not about anyone's days. */
 const SCREEN_CHOICES = [
   "daybreak.settings",
@@ -50,18 +54,9 @@ export async function countUnsent(userId: string): Promise<number> {
   const keys = (await AsyncStorage.getAllKeys()).filter((key) =>
     key.endsWith(`outbox.${userId}`)
   );
-  const counts = await Promise.all(
-    keys.map(async (key) => {
-      const outbox = await readJson<Record<string, unknown>>(key);
-      if (!outbox) return 0;
-      if (Array.isArray(outbox)) return outbox.length;
-      if (!key.includes(".sleep.")) return Object.keys(outbox).length;
-      return (
-        Object.keys(outbox.entries ?? {}).length +
-        Object.keys(outbox.days ?? {}).length +
-        (outbox.notes === undefined ? 0 : 1)
-      );
-    })
+  const outboxes = await Promise.all(keys.map((key) => readJson<object>(key)));
+  return outboxes.reduce(
+    (total, outbox) => total + Object.keys(outbox ?? {}).length,
+    0
   );
-  return counts.reduce((total, count) => total + count, 0);
 }

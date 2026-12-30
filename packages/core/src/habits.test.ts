@@ -10,7 +10,7 @@ import {
   habitShortName,
   habitTitleAndNote,
   isDone,
-  mergePending,
+  mergeTaps,
   progressLabel,
 } from "./habits";
 
@@ -173,25 +173,23 @@ describe("countAfterRemoval", () => {
   });
 });
 
-describe("mergePending", () => {
-  it("saves this screen's count when nothing else changed", () => {
-    expect(mergePending({ base: 1, count: 4 }, 1)).toBe(4);
+describe("mergeTaps", () => {
+  it("keeps this screen's count when nothing else changed", () => {
+    expect(mergeTaps(1, 4, 1)).toBe(4);
   });
 
   it("adds offline taps on top of taps made on another screen", () => {
     // Offline: 1 to 4. Meanwhile the other screen went from 1 to 2.
-    expect(mergePending({ base: 1, count: 4 }, 2)).toBe(5);
+    expect(mergeTaps(1, 4, 2)).toBe(5);
+    // One tap on each still makes two.
+    expect(mergeTaps(0, 1, 1)).toBe(2);
   });
 
   it("applies an offline subtraction to the newer count", () => {
-    expect(mergePending({ base: 3, count: 2 }, 5)).toBe(4);
+    expect(mergeTaps(3, 2, 5)).toBe(4);
   });
 
   it("never goes below zero", () => {
-    expect(mergePending({ base: 2, count: 0 }, 1)).toBe(0);
-  });
-
-  it("has nothing to save when the count is already there", () => {
-    expect(mergePending({ base: 1, count: 4 }, 4)).toBeNull();
+    expect(mergeTaps(2, 0, 1)).toBe(0);
   });
 });

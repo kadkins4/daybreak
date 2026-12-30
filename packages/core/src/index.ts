@@ -27,7 +27,16 @@ export {
   type Flight,
   type Place,
 } from "./journey";
-export { mergeChanges } from "./merge";
+export { mergeChanges, sameValue } from "./merge";
+export {
+  createSync,
+  type Sync,
+  type SyncBackend,
+  type SyncOptions,
+  type SyncRow,
+  type SyncState,
+  type WriteResult,
+} from "./sync";
 export {
   countAfterLongPress,
   countAfterRemoval,
@@ -38,11 +47,10 @@ export {
   habitShortName,
   habitTitleAndNote,
   isDone,
-  mergePending,
+  mergeTaps,
   progressLabel,
   type Habit,
   type HabitType,
-  type PendingCount,
 } from "./habits";
 export {
   moonElongation,
@@ -99,7 +107,6 @@ export {
   type FlightPath,
   type FlightPlan,
 } from "./flight";
-export { replay, wasRefused, type QueuedChange } from "./outbox";
 export {
   AWAKE_SPANS,
   DRINK_COUNTS,
@@ -111,7 +118,6 @@ export {
   NIGHT_CHART_MINUTES,
   NIGHT_CHART_START,
   NIGHT_MARKS,
-  applySleepPatches,
   checkFilled,
   emptySleepEntry,
   formatHours,
@@ -157,7 +163,6 @@ export { readSaid, type Said, type SaidFact } from "./say";
 export {
   MEAL_SLOTS,
   WEEKLY_TARGET,
-  applyDayPatches,
   dialMarks,
   emptyDayEntry,
   logRows,

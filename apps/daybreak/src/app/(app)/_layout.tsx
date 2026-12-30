@@ -1,32 +1,35 @@
 import { Stack } from "expo-router";
 
-import { useMemo } from "react";
-
 import { DaybreakDataProvider } from "@/lib/daybreak-data";
-import { JourneyProvider, databaseStore } from "@/lib/journey";
+import { JourneyProvider } from "@/lib/journey";
 import { PlansProvider } from "@/lib/plans";
 import { useReminderZone } from "@/lib/reminder";
 import { SettingsProvider } from "@/lib/settings";
 import { useSession } from "@/lib/session";
 import { SkyProvider } from "@/lib/sky";
 import { SleepProvider } from "@/lib/sleep";
+import { SyncProvider } from "@/lib/sync";
 
 export default function AppLayout() {
   const { session } = useSession();
-  const userId = session?.user.id;
-  const journeys = useMemo(
-    () => (userId ? databaseStore(userId) : null),
-    [userId]
-  );
   useReminderZone();
-  if (!session || !journeys) return null;
+  if (!session) return null;
+  const userId = session.user.id;
+  return (
+    <SyncProvider key={userId} userId={userId}>
+      <Screens userId={userId} />
+    </SyncProvider>
+  );
+}
+
+function Screens({ userId }: { userId: string }) {
   return (
     <SettingsProvider>
-      <DaybreakDataProvider userId={session.user.id}>
+      <DaybreakDataProvider>
         <SkyProvider>
-          <JourneyProvider store={journeys} cacheKey={session.user.id}>
-            <SleepProvider userId={session.user.id}>
-              <PlansProvider userId={session.user.id}>
+          <JourneyProvider userId={userId}>
+            <SleepProvider userId={userId}>
+              <PlansProvider>
                 <Stack
                   screenOptions={{
                     headerShown: false,

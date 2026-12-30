@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  applySleepPatches,
   checkFilled,
   emptySleepEntry,
   formatHours,
@@ -85,23 +84,6 @@ describe("hours slept", () => {
       "10:30 PM to 4:30 AM, 6.0 hrs"
     );
     expect(sleepLine(entry("2026-11-29", { lightsOut: 1350 }))).toBeNull();
-  });
-});
-
-describe("applySleepPatches", () => {
-  it("lays unsent fields over a saved Night and makes missing Nights", () => {
-    const saved = { "2026-11-29": entry("2026-11-29", { windDown: true }) };
-    const merged = applySleepPatches(saved, {
-      "2026-11-29": { wake: 270 },
-      "2026-11-30": { position: "side" },
-    });
-    expect(merged["2026-11-29"]).toMatchObject({ windDown: true, wake: 270 });
-    expect(merged["2026-11-30"]).toMatchObject({
-      day: "2026-11-30",
-      position: "side",
-      windDown: null,
-    });
-    expect(checkFilled(merged["2026-11-29"], "evening")).toBe(true);
   });
 });
 
