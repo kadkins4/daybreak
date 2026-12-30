@@ -94,6 +94,17 @@ describe("logRows", () => {
     expect(state(rows, "energy")).toBe("next");
   });
 
+  it("leaves a nap until everything else that is due is filled", () => {
+    const slept = night(DAY, {
+      lightsOut: 1350,
+      wake: 390,
+      energy: "bitLow",
+    });
+    const rows = logRows(DAY, slept, {}, 16 * 60 + 30);
+    expect(state(rows, "lunch")).toBe("next");
+    expect(state(rows, "nap")).toBe("open");
+  });
+
   it("reads the evening from tomorrow's Night", () => {
     const rows = logRows(
       DAY,

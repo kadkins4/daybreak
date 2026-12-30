@@ -7,7 +7,6 @@ import {
   hoursLine,
   nearestQuarter,
   matchSupplements,
-  militaryTime,
   sleepHours,
   TIME_STEP_MINUTES,
   type SleepEntry,
@@ -39,13 +38,15 @@ import {
   useWindowDimensions,
 } from "react-native";
 
+import { useSettings } from "@/lib/settings";
 import { useSky } from "@/lib/sky";
 import { color, font, noSelect, tile, web } from "@/lib/ui";
 
 import { Icon } from "./Icon";
 import { MarkIcon } from "./MarkIcon";
 
-export const PLACEHOLDER = "rgba(189,179,168,0.5)";
+/** Hint text in an empty field. Faint, but readable at 5 to 1. */
+export const PLACEHOLDER = "rgba(189,179,168,0.75)";
 
 export const input = {
   height: 48,
@@ -319,6 +320,7 @@ export const pickerStyle = {
   WebkitAppearance: "none",
 } as const;
 
+const formatTime = (minutes: number) => formatClock(minutes, true);
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
 const STEPS = Array.from(
   { length: 60 / TIME_STEP_MINUTES },
@@ -333,12 +335,19 @@ const ROWS_ASIDE = 2;
 /** Enough rows that a wheel seems to go round and round. */
 const WHEEL_ROWS = 240;
 
+const twoDigits = (value: number) => String(value).padStart(2, "0");
+/** 21 as "9 PM", for the 12 hour clock. */
+const hourName = (hour: number) =>
+  `${hour % 12 || 12} ${hour < 12 ? "AM" : "PM"}`;
+
 /** The numbers on a wheel. Kept apart so that spinning never redraws them. */
 const WheelRows = memo(function WheelRows({
   values,
+  name,
   onPick,
 }: {
   values: readonly number[];
+  name: (value: number) => string;
   onPick: (row: number) => void;
 }) {
   return Array.from({ length: WHEEL_ROWS }, (_, row) => (
@@ -359,7 +368,7 @@ const WheelRows = memo(function WheelRows({
           noSelect,
         ]}
       >
-        {String(values[row % values.length]).padStart(2, "0")}
+        {name(values[row % values.length])}
       </Text>
     </Pressable>
   ));
@@ -373,11 +382,14 @@ const WheelRows = memo(function WheelRows({
 function Wheel({
   label,
   values,
+  name = twoDigits,
   value,
   onChange,
 }: {
   label: string;
   values: readonly number[];
+  /** What a number on the wheel reads as. */
+  name?: (value: number) => string;
   value: number;
   onChange: (value: number) => void;
 }) {
@@ -403,6 +415,7 @@ function Wheel({
       aria-valuemin={values[0]}
       aria-valuemax={values[values.length - 1]}
       aria-valuenow={value}
+      aria-valuetext={name(value)}
       tabIndex={0}
       onKeyDown={(event) => {
         // The browser gives the key on the event itself.
@@ -436,7 +449,7 @@ function Wheel({
             "linear-gradient(transparent, #000 42%, #000 58%, transparent)",
         })}
       >
-        <WheelRows values={values} onPick={turnTo} />
+        <WheelRows values={values} name={name} onPick={turnTo} />
       </ScrollView>
     </View>
   );
@@ -453,6 +466,7 @@ function TimeWheels({
   onTurn: (minutes: number) => void;
 }) {
   const { accent } = useSky();
+  const { clock } = useSettings();
   const [hour, setHour] = useState(Math.floor(start / 60));
   const [step, setStep] = useState(start % 60);
   const time = hour * 60 + step;
@@ -472,7 +486,7 @@ function TimeWheels({
           aria-live="polite"
           style={{ fontFamily: font.semibold, fontSize: 16, color: color.text }}
         >
-          {militaryTime(time)}
+          {formatTime(time)}
         </Text>
       </View>
       <View style={{ flexDirection: "row", gap: 8 }}>
@@ -492,6 +506,7 @@ function TimeWheels({
         <Wheel
           label={`${label} hour`}
           values={HOURS}
+          name={clock === 12 ? hourName : undefined}
           value={hour}
           onChange={setHour}
         />
@@ -507,7 +522,7 @@ function TimeWheels({
 }
 
 /**
- * A 24 hour clock time in quarter hours, shown as "2115". Tapping it opens
+ * A time in quarter hours, shown in the chosen clock style. Tapping it opens
  * two wheels side by side, the hour and the quarter hour, each spun on its
  * own. Done keeps what they read. So does tapping outside, once a wheel has
  * been turned; Escape does not. A time saved to the minute before shows at its
@@ -563,7 +578,7 @@ export function TimeField({
         onPress={open}
         accessibilityRole="button"
         accessibilityLabel={`${label}, ${
-          shown === null ? "not set" : militaryTime(shown)
+          shown === null ? "not set" : formatTime(shown)
         }`}
         aria-haspopup="dialog"
         aria-expanded={panel !== null}
@@ -584,7 +599,7 @@ export function TimeField({
             noSelect,
           ]}
         >
-          {shown === null ? "Set time" : militaryTime(shown)}
+          {shown === null ? "Set time" : formatTime(shown)}
         </Text>
       </Pressable>
       <Modal visible={panel !== null} transparent onRequestClose={close}>

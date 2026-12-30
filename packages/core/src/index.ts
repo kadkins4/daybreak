@@ -68,9 +68,14 @@ export {
   clockMinutes,
   conditionLabel,
   formatClock,
+  formatDegrees,
+  militaryTime,
   onDeviceClock,
+  setClockStyle,
   weatherAt,
+  type ClockStyle,
   type DayWeather,
+  type TemperatureUnit,
 } from "./weather";
 export {
   LANDING_SECONDS,
@@ -116,7 +121,6 @@ export {
   formatNightSpan,
   lastNights,
   minutesSlept,
-  militaryTime,
   nearestQuarter,
   nightForEvening,
   nightForMorning,

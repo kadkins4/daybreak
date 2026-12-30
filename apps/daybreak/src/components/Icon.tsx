@@ -16,6 +16,8 @@ export const ICON_PATHS = {
   down: "M5 9l7 7 7-7",
   plus: "M12 5v14M5 12h14",
   list: "M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01",
+  // Three sliders.
+  settings: "M4 7h9M17 7h3M15 5v4M4 12h3M11 12h9M9 10v4M4 17h7M15 17h5M13 15v4",
   close: "M6 6l12 12M18 6L6 18",
   pause: "M9 5v14M15 5v14",
   sound: "M4 10v4h3l5 4V6l-5 4zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11",

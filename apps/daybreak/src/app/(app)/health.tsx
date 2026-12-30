@@ -170,7 +170,7 @@ function Figure({
   );
 }
 
-const COUNT = ["No", "One", "Two", "Three", "Four"];
+const COUNT = ["None", "One", "Two", "Three", "Four"];
 
 /** Health: the last 7 days on one screen. Nothing is entered here. */
 export default function Health() {
@@ -209,10 +209,73 @@ export default function Health() {
   const current = mentionsSince(mentions.rows, lastVisit(visits.rows, today))
     .current.length;
 
+  const rows = (
+    <>
+      <View style={[tile(26), { paddingVertical: 6, paddingHorizontal: 14 }]}>
+        <ListRow
+          icon="dumbbell"
+          title={`${sessions} of ${WEEKLY_TARGET} this week`}
+          detail={runLine(run)}
+          note={
+            <View style={{ flexDirection: "row", gap: 6 }}>
+              {Array.from({ length: WEEKLY_TARGET }, (_, index) => (
+                <View
+                  key={index}
+                  style={{
+                    width: 11,
+                    height: 11,
+                    borderRadius: 6,
+                    backgroundColor: index < sessions ? accent() : color.pip,
+                  }}
+                />
+              ))}
+            </View>
+          }
+          onPress={() => router.push("/workouts")}
+        />
+      </View>
+      <View style={[tile(26), { paddingVertical: 6, paddingHorizontal: 14 }]}>
+        <ListRow
+          icon="check"
+          title="Weekly check-in"
+          detail={change ? `This week: ${change}` : "Did I keep my promises?"}
+          onPress={() => router.push("/week")}
+        />
+      </View>
+      <View style={[tile(26), { paddingVertical: 6, paddingHorizontal: 14 }]}>
+        <ListRow
+          icon="target"
+          title={plan?.theme || `Theme for ${year}`}
+          detail={
+            plan?.theme
+              ? `Theme for ${year}`
+              : plan?.goals.length
+                ? `Not chosen yet · ${plan.goals.length} ${plan.goals.length === 1 ? "goal" : "goals"}`
+                : "Not chosen yet"
+          }
+          onPress={() => router.push("/year")}
+        />
+      </View>
+      <View style={[tile(26), { paddingVertical: 6, paddingHorizontal: 14 }]}>
+        <ListRow
+          icon="doctor"
+          title="For the doctor"
+          detail={
+            current === 0
+              ? "Nothing to mention"
+              : `${current} ${current === 1 ? "thing" : "things"} to mention`
+          }
+          onPress={() => router.push("/doctor")}
+        />
+      </View>
+    </>
+  );
+
   return (
     <Screen
       title="Health"
       detail={`${formatNight(addDays(today, -6))} to ${formatNight(today)}`}
+      aside={rows}
     >
       {status === "error" ? (
         <Text style={mutedText}>
@@ -270,64 +333,6 @@ export default function Health() {
           value={weight === null ? "–" : `${weight} lb`}
           detail="7-day average"
           onPress={() => router.push(`/log?day=${today}&open=weight`)}
-        />
-      </View>
-
-      <View style={[tile(26), { paddingVertical: 6, paddingHorizontal: 14 }]}>
-        <ListRow
-          icon="dumbbell"
-          title={`${sessions} of ${WEEKLY_TARGET} this week`}
-          detail={runLine(run)}
-          note={
-            <View style={{ flexDirection: "row", gap: 6 }}>
-              {Array.from({ length: WEEKLY_TARGET }, (_, index) => (
-                <View
-                  key={index}
-                  style={{
-                    width: 11,
-                    height: 11,
-                    borderRadius: 6,
-                    backgroundColor: index < sessions ? accent() : color.pip,
-                  }}
-                />
-              ))}
-            </View>
-          }
-          onPress={() => router.push("/workouts")}
-        />
-      </View>
-      <View style={[tile(26), { paddingVertical: 6, paddingHorizontal: 14 }]}>
-        <ListRow
-          icon="check"
-          title="Weekly check-in"
-          detail={change ? `This week: ${change}` : "Did I keep my promises?"}
-          onPress={() => router.push("/week")}
-        />
-      </View>
-      <View style={[tile(26), { paddingVertical: 6, paddingHorizontal: 14 }]}>
-        <ListRow
-          icon="target"
-          title={plan?.theme || `Theme for ${year}`}
-          detail={
-            plan?.theme
-              ? `Theme for ${year}`
-              : plan?.goals.length
-                ? `Not chosen yet · ${plan.goals.length} ${plan.goals.length === 1 ? "goal" : "goals"}`
-                : "Not chosen yet"
-          }
-          onPress={() => router.push("/year")}
-        />
-      </View>
-      <View style={[tile(26), { paddingVertical: 6, paddingHorizontal: 14 }]}>
-        <ListRow
-          icon="doctor"
-          title="For the doctor"
-          detail={
-            current === 0
-              ? "Nothing to mention"
-              : `${current} ${current === 1 ? "thing" : "things"} to mention`
-          }
-          onPress={() => router.push("/doctor")}
         />
       </View>
     </Screen>

@@ -59,7 +59,7 @@ real clock. For the sped-up checks at the end, use the test login.
 
 - [ ] The arrow at the top left goes back to Today and the sound keeps
       playing.
-- [ ] Today's Journey button reads "In flight" with the minutes left.
+- [ ] Today shows a Journey button that reads "In flight" with the minutes left.
 - [ ] Tapping it goes back to the flight.
 
 ## Pause

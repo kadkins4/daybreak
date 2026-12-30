@@ -23,13 +23,15 @@ on the canvas is an earlier exploration.
 Designed at 1280 by 720, landscape. Padding 32, gaps 20.
 
 - **Header:** "Today" (36 px, semibold), the date in muted text, and the time
-  at the right. A Settings button will sit to the right of the time later;
-  leave it out for now (see `docs/later.md`).
+  at the right, then a round Settings button.
 - **Three columns:** 300 px, flexible, 320 px.
   - **Left:** the note box, then the Log as a list that scrolls.
   - **Centre:** the Sun Dial with the weather inside it.
   - **Right:** one row per Habit, sharing the height equally, then Workouts
-    at full width, and Journey and Health as two small buttons side by side.
+    at full width. While a Journey is on or just over, its button sits under
+    Workouts.
+- Under 1240 wide the outer columns narrow to 250 and 270, padding to 24 and
+  gaps to 16, so the dial keeps its room.
 - **Habit row:** a round icon chip, the label (19 px, semibold), a status line
   ("2 of 4", "Done", or the habit's note), a segmented progress bar for
   increment Habits, and the streak at the right.
@@ -39,13 +41,18 @@ Designed at 1280 by 720, landscape. Padding 32, gaps 20.
 Designed at 390 wide. One scrolling column, padding 20, gaps 14, in this
 order:
 
-1. Header: "Today" and the date.
+1. Header: "Today" and the date, with the Settings button at the right.
 2. The Sun Dial, up to 300 px, with the weather inside it and the week's dots
    beside it.
 3. The note box, then Log and Workouts side by side. The Log's second line names
    the next thing to fill, and Workouts names today's.
 4. Habits as small squares, four across: icon chip, label, progress.
-5. Journey and Health, side by side.
+
+While a Journey is on or just over, its button sits at full width under Log and
+Workouts.
+
+A tablet held upright uses this layout with a 680 wide column and a dial up to
+420 px.
 
 On Sunday and Monday, while the Weekly Check-in is due, its button sits at full
 width under Log and Workouts, and above Workouts on wide screens.
@@ -56,6 +63,25 @@ Habit rows and squares show a label: the Habit's short name in capitals, one
 word each ("WORKOUT", "WATER", "WALK", "FACE"). A Habit has an optional short
 name that falls back to its full name. The rest of the full name ("20+
 minutes") still shows as the note on the status line.
+
+## Moving between screens
+
+Five places are always one tap away: Today, Log, Workouts, Journey and Health.
+The one you are in is marked in the accent color.
+
+- **Under 1000 wide:** a floating glass bar at the foot of the screen.
+- **From 1000 wide:** the same five as a rail down the left.
+- Journey fills the screen, so it has only its own way back.
+- Settings opens from Today, and holds Habits, how times and temperatures are
+  written, the Evening Reminder and sign out. Times and temperatures are kept
+  by each screen for itself.
+
+Every screen but Today and Journey is built with `Screen`: a title with a way
+back over one column, 520 wide. Health, Workouts, the Weekly Check-in and "For
+the doctor" have a second part, which sits beside the first on wide screens and
+under it on phones.
+
+Hint text in an empty field is the muted color at 75%, which keeps it readable.
 
 ## The Sun Dial
 

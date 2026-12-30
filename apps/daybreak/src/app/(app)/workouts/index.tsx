@@ -68,8 +68,34 @@ export default function Workouts() {
     router.push(`/workouts/edit?id=${workout.id}`);
   };
 
+  const all = (
+    <>
+      {mine.length > 0 ? (
+        <>
+          <Text style={label}>My workouts</Text>
+          <View
+            style={[tile(26), { paddingVertical: 8, paddingHorizontal: 14 }]}
+          >
+            {mine.map((item) => (
+              <ListRow
+                key={item.id}
+                icon="dumbbell"
+                title={item.name}
+                note={size(item)}
+                onPress={() => router.push(`/workouts/edit?id=${item.id}`)}
+              />
+            ))}
+          </View>
+        </>
+      ) : null}
+      {workouts.status === "ready" ? (
+        <TextButton title="New workout" onPress={create} />
+      ) : null}
+    </>
+  );
+
   return (
-    <Screen title="Workouts" detail="Your week">
+    <Screen title="Workouts" detail="Your week" aside={all}>
       {workouts.status === "error" ? (
         <Text style={mutedText}>
           Your workouts could not be loaded. Check the connection and reload.
@@ -159,28 +185,6 @@ export default function Workouts() {
           filled={!doneOn(today)}
           onPress={() => openSession(start(planned, today))}
         />
-      ) : null}
-
-      {mine.length > 0 ? (
-        <>
-          <Text style={label}>My workouts</Text>
-          <View
-            style={[tile(26), { paddingVertical: 8, paddingHorizontal: 14 }]}
-          >
-            {mine.map((item) => (
-              <ListRow
-                key={item.id}
-                icon="dumbbell"
-                title={item.name}
-                note={size(item)}
-                onPress={() => router.push(`/workouts/edit?id=${item.id}`)}
-              />
-            ))}
-          </View>
-        </>
-      ) : null}
-      {workouts.status === "ready" ? (
-        <TextButton title="New workout" onPress={create} />
       ) : null}
     </Screen>
   );

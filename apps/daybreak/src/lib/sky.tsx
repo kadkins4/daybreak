@@ -15,6 +15,7 @@ import {
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 
 import { useNow } from "./clock";
+import { useSettings } from "./settings";
 import { useWeather } from "./weather";
 
 interface Sky {
@@ -42,6 +43,9 @@ const SkyContext = createContext<Sky | null>(null);
 /** Works out the time, the weather and the colors that follow the sun. */
 export function SkyProvider({ children }: { children: ReactNode }) {
   const now = useNow();
+  // A new clock style has to redraw every screen that shows a time, and all
+  // of them read the sky.
+  const { clock } = useSettings();
   const timeZone = deviceTimeZone();
   const calendarDate = dayFor(now, timeZone, 0);
   const { weather: fetched, fallback, locate } = useWeather(calendarDate);
@@ -72,7 +76,8 @@ export function SkyProvider({ children }: { children: ReactNode }) {
       glow: (opacity) => css(palette.glow, opacity),
       base: css(palette.base),
     };
-  }, [now, timeZone, weather, fallback, locate]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [now, timeZone, weather, fallback, locate, clock]);
 
   return <SkyContext.Provider value={value}>{children}</SkyContext.Provider>;
 }

@@ -10,14 +10,14 @@ import {
 } from "@daybreak/core";
 import { useRouter } from "expo-router";
 import { useEffect, useState, type ReactNode } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, Text, View, useWindowDimensions } from "react-native";
 
 import { flightNow } from "@/lib/clock";
 import { useJourneys } from "@/lib/journey";
 import { usePlans } from "@/lib/plans";
 import { useSky } from "@/lib/sky";
 import { useSleep } from "@/lib/sleep";
-import { color, font, tile } from "@/lib/ui";
+import { SMALL_PHONE, color, font, tile } from "@/lib/ui";
 
 import { Icon, type IconName } from "./Icon";
 
@@ -37,6 +37,8 @@ function PlaceButton({
   onPress: () => void;
 }) {
   const { accent } = useSky();
+  const small = useWindowDimensions().width < SMALL_PHONE;
+  const chip = small ? 30 : 38;
   return (
     <Pressable
       onPress={onPress}
@@ -49,19 +51,19 @@ function PlaceButton({
           flexGrow: 1,
           flexBasis: 0,
           minWidth: 0,
-          paddingHorizontal: 14,
+          paddingHorizontal: small ? 8 : 14,
           flexDirection: "row",
           alignItems: "center",
-          gap: 12,
+          gap: small ? 8 : 12,
           opacity: pressed ? 0.7 : 1,
         },
       ]}
     >
       <View
         style={{
-          width: 38,
-          height: 38,
-          borderRadius: 19,
+          width: chip,
+          height: chip,
+          borderRadius: chip / 2,
           alignItems: "center",
           justifyContent: "center",
           backgroundColor: lit ? accent() : color.chip,
@@ -76,7 +78,11 @@ function PlaceButton({
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text
           numberOfLines={1}
-          style={{ fontFamily: font.semibold, fontSize: 16, color: color.text }}
+          style={{
+            fontFamily: font.semibold,
+            fontSize: small ? 15 : 16,
+            color: color.text,
+          }}
         >
           {title}
         </Text>
@@ -132,18 +138,21 @@ function useJourneyNote(): { title: string; detail: string } | null {
   return null;
 }
 
-/** Opens Journey, and says how the one that is on is going. */
+/** Says how a Journey is going. Shown only while one is on or just over. */
 export function JourneyButton() {
   const router = useRouter();
   const note = useJourneyNote();
+  if (!note) return null;
   return (
-    <PlaceButton
-      icon="journey"
-      title={note?.title ?? "Journey"}
-      detail={note?.detail}
-      lit={note !== null}
-      onPress={() => router.push("/journey")}
-    />
+    <View style={{ flexDirection: "row" }}>
+      <PlaceButton
+        icon="journey"
+        title={note.title}
+        detail={note.detail}
+        lit
+        onPress={() => router.push("/journey")}
+      />
+    </View>
   );
 }
 
@@ -220,19 +229,6 @@ export function CheckInButton() {
       detail="Did I keep my promises?"
       lit
       onPress={() => router.push("/week")}
-    />
-  );
-}
-
-/** Opens the last 7 days. */
-export function HealthButton() {
-  const router = useRouter();
-  return (
-    <PlaceButton
-      icon="heart"
-      title="Health"
-      detail="Last 7 days"
-      onPress={() => router.push("/health")}
     />
   );
 }
