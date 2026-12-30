@@ -3,11 +3,14 @@ import {
   applySleepPatches,
   emptyDayEntry,
   emptySleepEntry,
+  mergeChanges,
   type DayEntry,
   type DayKey,
   type DayPatch,
+  type Move,
   type SleepEntry,
   type SleepPatch,
+  type Supplement,
 } from "@daybreak/core";
 import {
   createContext,
@@ -21,6 +24,7 @@ import {
 } from "react";
 import { Platform } from "react-native";
 
+import { newId } from "./id";
 import { badValue } from "./rows";
 import { readJson, writeJson } from "./storage";
 import { supabase } from "./supabase";
@@ -75,7 +79,17 @@ interface Outbox {
   days?: Record<DayKey, DayPatch>;
   /** Appointment Notes, when they have been edited. */
   notes?: string;
+  /**
+   * What each changed list held before it was changed here, so what another
+   * screen did to it meanwhile can be told apart and kept.
+   */
+  bases?: Record<string, Record<string, unknown>>;
 }
+
+/** Answers that are lists, by column. Two screens can each add to one. */
+const LISTS = ["meals", "moves", "supplements"];
+type Table = "sleep_entries" | "day_entries";
+const baseKey = (table: Table, day: DayKey) => `${table}|${day}`;
 
 const EMPTY: Outbox = { entries: {} };
 
@@ -122,6 +136,57 @@ async function fetchDays(): Promise<Days> {
   return days;
 }
 
+/** Unsent changes, with what other screens did to the same lists in them. */
+function withLists<P extends object>(
+  table: Table,
+  patches: Record<DayKey, P>,
+  saved: Record<DayKey, object>,
+  { bases }: Outbox
+): Record<DayKey, P> {
+  return Object.fromEntries(
+    Object.entries(patches).map(([day, patch]) => {
+      const base = bases?.[baseKey(table, day)];
+      if (!base) return [day, patch];
+      const next = { ...patch } as Record<string, unknown>;
+      const held = saved[day] as Record<string, unknown> | undefined;
+      for (const list of Object.keys(base)) {
+        if (!(list in next)) continue;
+        next[list] = mergeChanges(base[list], next[list], held?.[list] ?? null);
+      }
+      return [day, next as P];
+    })
+  );
+}
+
+/** Notes what a changed list held before. The newest change counts. */
+function withBase(
+  bases: Outbox["bases"],
+  table: Table,
+  day: DayKey,
+  patch: object,
+  held: object | undefined
+): Outbox["bases"] {
+  const lists = LISTS.filter((list) => list in patch);
+  if (lists.length === 0) return bases;
+  const key = baseKey(table, day);
+  const now = held as Record<string, unknown> | undefined;
+  return {
+    ...bases,
+    [key]: {
+      ...bases?.[key],
+      ...Object.fromEntries(lists.map((list) => [list, now?.[list] ?? null])),
+    },
+  };
+}
+
+/** Gives new walks and workouts an id. Older ones stay as they are. */
+const named = (moves: Move[], before: Move[] | null | undefined): Move[] =>
+  moves.map((move) =>
+    move.id || move.session || before?.some((item) => same(item, move))
+      ? move
+      : { ...move, id: newId() }
+  );
+
 /** What is left of a change once some of it has been sent. */
 function unsent<T extends object>(pending: T | undefined, sent: T): T | null {
   const left = { ...pending } as T;
@@ -130,6 +195,69 @@ function unsent<T extends object>(pending: T | undefined, sent: T): T | null {
     if (same(left[field], sent[field])) delete left[field];
   }
   return Object.keys(left).length > 0 ? left : null;
+}
+
+/** Sets some answers of a Night or day, whatever else is on it. */
+const upsertRow = (table: Table, userId: string, day: DayKey, row: object) =>
+  supabase.from(table).upsert(
+    {
+      user_id: userId,
+      day,
+      ...row,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "user_id,day" }
+  );
+
+/**
+ * Saves a change that has lists in it, together with what other screens did
+ * to those lists since `base`. Gives back the row as it was saved. A write
+ * from elsewhere between reading and saving is noticed, and it starts over.
+ */
+async function saveLists(
+  table: Table,
+  userId: string,
+  day: DayKey,
+  row: Record<string, unknown>,
+  base: Record<string, unknown>
+): Promise<{ error: unknown; row: Record<string, unknown> }> {
+  const lists = LISTS.filter((column) => column in row);
+  for (let tries = 0; tries < 5; tries += 1) {
+    const { data, error } = await supabase
+      .from(table)
+      .select([...lists, "updated_at"].join(", "))
+      .eq("day", day)
+      .maybeSingle();
+    if (error) return { error, row };
+    const held = data as Record<string, unknown> | null;
+    const merged = { ...row };
+    for (const column of lists) {
+      merged[column] = mergeChanges(
+        base[column] ?? null,
+        row[column],
+        held?.[column] ?? null
+      );
+    }
+    const values = { ...merged, updated_at: new Date().toISOString() };
+    if (!held) {
+      const { error } = await supabase
+        .from(table)
+        .insert({ user_id: userId, day, ...values });
+      if (!error) return { error: null, row: merged };
+      // Another screen just made the row.
+      if (error.code === "23505") continue;
+      return { error, row };
+    }
+    const saved = await supabase
+      .from(table)
+      .update(values)
+      .eq("day", day)
+      .eq("updated_at", held.updated_at)
+      .select("day");
+    if (saved.error) return { error: saved.error, row };
+    if (saved.data.length > 0) return { error: null, row: merged };
+  }
+  return { error: new Error("The day kept changing"), row };
 }
 
 async function fetchNotes(): Promise<string> {
@@ -207,45 +335,75 @@ export function SleepProvider({
       retry.current = setTimeout(() => void send(), 5000);
     };
 
-    const upsert = (table: string, day: DayKey, row: object) =>
-      supabase.from(table).upsert(
-        {
-          user_id: userId,
-          day,
-          ...row,
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: "user_id,day" }
-      );
+    /** Saves one Night or day, and gives back its columns as saved. */
+    const put = async (
+      table: Table,
+      day: DayKey,
+      row: Record<string, unknown>
+    ) => {
+      if (!LISTS.some((column) => column in row)) {
+        const { error } = await upsertRow(table, userId, day, row);
+        return { error: error as unknown, row };
+      }
+      const base = outboxRef.current.bases?.[baseKey(table, day)] ?? {};
+      return saveLists(table, userId, day, row, base);
+    };
+    /** Lists changed again while sending were changed from what was sent. */
+    const settleBase = (
+      table: Table,
+      day: DayKey,
+      sent: Record<string, unknown>,
+      left: object | null
+    ) => {
+      const bases = { ...outboxRef.current.bases };
+      const key = baseKey(table, day);
+      if (left) {
+        const lists = LISTS.filter((column) => column in sent);
+        bases[key] = {
+          ...bases[key],
+          ...Object.fromEntries(lists.map((column) => [column, sent[column]])),
+        };
+      } else delete bases[key];
+      return bases;
+    };
 
     // One Night or day per request. Each sets only the fields that changed, so a
     // repeat after a lost answer does no harm.
     for (const day of nights) {
       const patch = batch.entries[day];
-      const { error } = await upsert("sleep_entries", day, toRow(patch));
+      const sent = toRow(patch);
+      const { error, row } = await put("sleep_entries", day, sent);
       // A bad value can never be saved, so it is let go.
       if (error && !badValue(error)) return fail();
       if (!error) {
-        setSaved((current) => applySleepPatches(current, { [day]: patch }));
+        const now =
+          "supplements" in patch
+            ? { ...patch, supplements: row.supplements as Supplement[] | null }
+            : patch;
+        setSaved((current) => applySleepPatches(current, { [day]: now }));
       }
       const pending = { ...outboxRef.current.entries };
       const left = unsent(pending[day], patch);
       if (left) pending[day] = left;
       else delete pending[day];
-      setOutbox({ ...outboxRef.current, entries: pending });
+      const bases = settleBase("sleep_entries", day, sent, left);
+      setOutbox({ ...outboxRef.current, entries: pending, bases });
     }
     for (const day of days) {
       const patch = batch.days![day];
-      const { error } = await upsert("day_entries", day, patch);
+      const { error, row } = await put("day_entries", day, { ...patch });
       if (error && !badValue(error)) return fail();
       if (!error) {
-        setSavedDays((current) => applyDayPatches(current, { [day]: patch }));
+        setSavedDays((current) =>
+          applyDayPatches(current, { [day]: row as DayPatch })
+        );
       }
       const pending = { ...outboxRef.current.days };
       const left = unsent(pending[day], patch);
       if (left) pending[day] = left;
       else delete pending[day];
-      setOutbox({ ...outboxRef.current, days: pending });
+      const bases = settleBase("day_entries", day, { ...patch }, left);
+      setOutbox({ ...outboxRef.current, days: pending, bases });
     }
 
     if (batch.notes !== undefined) {
@@ -376,13 +534,24 @@ export function SleepProvider({
   }, [send, refresh]);
 
   const entries = useMemo(
-    () => applySleepPatches(saved, outbox.entries),
+    () =>
+      applySleepPatches(
+        saved,
+        withLists("sleep_entries", outbox.entries, saved, outbox)
+      ),
     [saved, outbox]
   );
   const days = useMemo(
-    () => applyDayPatches(savedDays, outbox.days ?? {}),
+    () =>
+      applyDayPatches(
+        savedDays,
+        withLists("day_entries", outbox.days ?? {}, savedDays, outbox)
+      ),
     [savedDays, outbox]
   );
+  // What the backend is known to hold, for the lists changed on top of it.
+  const held = useRef({ saved, savedDays });
+  held.current = { saved, savedDays };
 
   const value = useMemo<SleepData>(
     () => ({
@@ -392,6 +561,13 @@ export function SleepProvider({
         const pending = outboxRef.current;
         setOutbox({
           ...pending,
+          bases: withBase(
+            pending.bases,
+            "sleep_entries",
+            day,
+            patch,
+            held.current.saved[day]
+          ),
           entries: {
             ...pending.entries,
             [day]: { ...pending.entries[day], ...patch },
@@ -400,10 +576,20 @@ export function SleepProvider({
         void send();
       },
       days,
-      saveDay(day, patch) {
+      saveDay(day, change) {
+        const patch = change.moves
+          ? { ...change, moves: named(change.moves, days[day]?.moves) }
+          : change;
         const pending = outboxRef.current;
         setOutbox({
           ...pending,
+          bases: withBase(
+            pending.bases,
+            "day_entries",
+            day,
+            patch,
+            held.current.savedDays[day]
+          ),
           days: {
             ...pending.days,
             [day]: { ...pending.days?.[day], ...patch },
