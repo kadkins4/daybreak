@@ -18,26 +18,13 @@ import { habitIcon } from "@/components/Icon";
 import { useDaybreakData } from "./daybreak-data";
 import { useRowStore, type RowStore } from "./rows";
 import { useSky } from "./sky";
-
-const WORKOUTS = {
-  id: "id",
-  name: "name",
-  days: "days",
-  exercises: "exercises",
-  amrapMinutes: "amrap_minutes",
-  position: "position",
-  archived: "archived",
-};
-const YEARS = { id: "id", theme: "theme", goals: "goals" };
-const MENTIONS = {
-  id: "id",
-  title: "title",
-  note: "note",
-  started: "started",
-  ended: "ended",
-};
-const VISITS = { id: "id", day: "day", note: "note" };
-const CHECKS = { id: "id", answers: "answers", change: "change" };
+import {
+  CHECK_COLUMNS,
+  MENTION_COLUMNS,
+  VISIT_COLUMNS,
+  WORKOUT_COLUMNS,
+  YEAR_COLUMNS,
+} from "./tables";
 
 interface Plans {
   /** Every Workout in order, archived ones too. */
@@ -52,18 +39,12 @@ interface Plans {
 const PlansContext = createContext<Plans | null>(null);
 
 /** Workouts, the Theme and goals, Mentions, doctor visits and check-ins. */
-export function PlansProvider({
-  userId,
-  children,
-}: {
-  userId: string;
-  children: ReactNode;
-}) {
-  const stored = useRowStore<Workout>("workouts", userId, WORKOUTS);
-  const years = useRowStore<YearPlan>("year_plans", userId, YEARS);
-  const mentions = useRowStore<Mention>("mentions", userId, MENTIONS);
-  const visits = useRowStore<Visit>("doctor_visits", userId, VISITS);
-  const checks = useRowStore<WeekCheck>("week_checks", userId, CHECKS);
+export function PlansProvider({ children }: { children: ReactNode }) {
+  const stored = useRowStore<Workout>("workouts", WORKOUT_COLUMNS);
+  const years = useRowStore<YearPlan>("year_plans", YEAR_COLUMNS);
+  const mentions = useRowStore<Mention>("mentions", MENTION_COLUMNS);
+  const visits = useRowStore<Visit>("doctor_visits", VISIT_COLUMNS);
+  const checks = useRowStore<WeekCheck>("week_checks", CHECK_COLUMNS);
   const workouts = useMemo(
     () => ({
       ...stored,

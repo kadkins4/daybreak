@@ -66,18 +66,6 @@ export function emptyDayEntry(day: DayKey): DayEntry {
   return { day, weight: null, meals: null, moves: null };
 }
 
-/** Saved days with this screen's unsent changes laid over them. */
-export function applyDayPatches(
-  days: Days,
-  patches: Readonly<Record<DayKey, DayPatch>>
-): Record<DayKey, DayEntry> {
-  const next = { ...days };
-  for (const [day, patch] of Object.entries(patches)) {
-    next[day] = { ...(next[day] ?? emptyDayEntry(day)), ...patch, day };
-  }
-  return next;
-}
-
 /** The Night that holds what was done on a day before going to bed. */
 export const nightAfter = (day: DayKey): DayKey => addDays(day, 1);
 

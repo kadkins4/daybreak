@@ -81,6 +81,10 @@ describe("mergeChanges", () => {
     ).toEqual([old, yoga, { ...old, length: 5 }]);
   });
 
+  it("treats plain values as a set", () => {
+    expect(mergeChanges([1, 3], [1, 3, 5], [1, 4])).toEqual([1, 4, 5]);
+  });
+
   it("does not mind the order the database keeps fields in", () => {
     const turned = Object.fromEntries(Object.entries(walk).reverse());
     expect(mergeChanges([walk], [], [turned])).toEqual([]);

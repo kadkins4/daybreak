@@ -26,7 +26,7 @@ function HabitForm({
   onCancel,
 }: {
   habit?: Habit;
-  onSave: (input: HabitInput) => Promise<string | null>;
+  onSave: (input: HabitInput) => void;
   onCancel: () => void;
 }) {
   const { accent } = useSky();
@@ -36,25 +36,20 @@ function HabitForm({
   const [dailyNumber, setDailyNumber] = useState(
     String(habit?.type === "increment" ? habit.dailyNumber : 4)
   );
-  const [problem, setProblem] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
 
   const number = Math.floor(Number(dailyNumber));
   const valid =
     name.trim().length > 0 &&
     (type === "complete" || (number >= 1 && number <= 99));
 
-  const save = async () => {
-    if (!valid || busy) return;
-    setBusy(true);
-    const failed = await onSave({
+  const save = () => {
+    if (!valid) return;
+    onSave({
       name,
       shortName: shortName.trim() || null,
       type,
       dailyNumber: type === "complete" ? 1 : number,
     });
-    setBusy(false);
-    if (failed) setProblem(failed);
   };
 
   return (
@@ -130,20 +125,12 @@ function HabitForm({
           />
         </Field>
       ) : null}
-      {problem ? (
-        <Text
-          accessibilityRole="alert"
-          style={{ ...mutedText, color: "#ffb3a1" }}
-        >
-          {problem}
-        </Text>
-      ) : null}
       <View style={{ flexDirection: "row", gap: 10 }}>
         <TextButton
-          title={busy ? "Saving" : habit ? "Save" : "Add Habit"}
+          title={habit ? "Save" : "Add Habit"}
           onPress={save}
           filled
-          disabled={!valid || busy}
+          disabled={!valid}
         />
         <TextButton title="Cancel" onPress={onCancel} />
       </View>
@@ -195,30 +182,29 @@ export default function ManageHabits() {
               icon="up"
               label={`Move ${habit.name} up`}
               disabled={index === 0}
-              onPress={() => void data.moveHabit(habit.id, -1)}
+              onPress={() => data.moveHabit(habit.id, -1)}
             />
             <RoundButton
               size={44}
               icon="down"
               label={`Move ${habit.name} down`}
               disabled={index === data.habits.length - 1}
-              onPress={() => void data.moveHabit(habit.id, 1)}
+              onPress={() => data.moveHabit(habit.id, 1)}
             />
           </View>
           {editing === habit.id ? (
             <HabitForm
               habit={habit}
               onCancel={() => setEditing(null)}
-              onSave={async (input) => {
-                const failed = await data.updateHabit(habit.id, {
+              onSave={(input) => {
+                data.updateHabit(habit.id, {
                   name: input.name,
                   shortName: input.shortName,
                   ...(habit.type === "increment"
                     ? { dailyNumber: input.dailyNumber }
                     : {}),
                 });
-                if (!failed) setEditing(null);
-                return failed;
+                setEditing(null);
               }}
             />
           ) : (
@@ -226,7 +212,7 @@ export default function ManageHabits() {
               <TextButton title="Edit" onPress={() => setEditing(habit.id)} />
               <TextButton
                 title="Archive"
-                onPress={() => void data.setArchived(habit.id, true)}
+                onPress={() => data.setArchived(habit.id, true)}
               />
             </View>
           )}
@@ -239,10 +225,9 @@ export default function ManageHabits() {
             <Text style={label}>New Habit</Text>
             <HabitForm
               onCancel={() => setEditing(null)}
-              onSave={async (input) => {
-                const failed = await data.addHabit(input);
-                if (!failed) setEditing(null);
-                return failed;
+              onSave={(input) => {
+                data.addHabit(input);
+                setEditing(null);
               }}
             />
           </>
@@ -279,7 +264,7 @@ export default function ManageHabits() {
               </View>
               <TextButton
                 title="Restore"
-                onPress={() => void data.setArchived(habit.id, false)}
+                onPress={() => data.setArchived(habit.id, false)}
               />
             </View>
           ))}

@@ -6,7 +6,8 @@
 
 type Fields = Record<string, unknown>;
 
-const same = (a: unknown, b: unknown) => stable(a) === stable(b);
+/** True for equal values, whatever order their fields are in. */
+export const sameValue = (a: unknown, b: unknown) => stable(a) === stable(b);
 
 /** JSON with its keys in order, since the database does not keep theirs. */
 function stable(value: unknown): string {
@@ -27,6 +28,8 @@ function isFields(value: unknown): value is Fields {
 
 /** What tells one item of a list from another, or null when nothing does. */
 function nameOf(item: unknown): string | null {
+  // A weekday, or a reason for waking.
+  if (typeof item === "string" || typeof item === "number") return `${item}`;
   if (!isFields(item)) return null;
   // A walk or workout. One made from a Workout goes by its session, and one
   // saved before they had ids goes by everything in it.
@@ -73,7 +76,7 @@ function mergeLists(
     // On one side only. It was removed on the other, unless it is new or
     // was changed since: then it is kept, so nothing entered is lost.
     const item = mine.has(name) ? mine.get(name) : held.get(name);
-    if (!was.has(name) || !same(was.get(name), item)) merged.push(item);
+    if (!was.has(name) || !sameValue(was.get(name), item)) merged.push(item);
   }
   return merged;
 }
@@ -83,8 +86,8 @@ function mergeLists(
  * answer, this screen's wins.
  */
 export function mergeChanges<T>(base: unknown, ours: T, theirs: unknown): T {
-  if (same(ours, theirs) || same(theirs, base)) return ours;
-  if (same(ours, base)) return theirs as T;
+  if (sameValue(ours, theirs) || sameValue(theirs, base)) return ours;
+  if (sameValue(ours, base)) return theirs as T;
   if (Array.isArray(ours) && Array.isArray(theirs)) {
     return mergeLists(Array.isArray(base) ? base : [], ours, theirs) as T;
   }
