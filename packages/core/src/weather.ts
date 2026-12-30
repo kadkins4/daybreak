@@ -23,8 +23,44 @@ export function clockMinutes(localTimestamp: string): number {
   return hours * 60 + minutes;
 }
 
-/** Minutes since midnight as "6:24", or "6:24 AM" with the period. */
+/** How times are written: "9:15 PM", or "2115". */
+export type ClockStyle = 12 | 24;
+
+let clockStyle: ClockStyle = 12;
+
+/** Sets how `formatClock` writes every time on this screen. */
+export function setClockStyle(style: ClockStyle): void {
+  clockStyle = style;
+}
+
+/** A time the way this screen writes them: "9:15 PM", or "2115". */
 export function formatClock(minutes: number, withPeriod = false): string {
+  return clockStyle === 24
+    ? militaryTime(minutes)
+    : formatClock12(minutes, withPeriod);
+}
+
+/** Minutes since midnight as four digits, "0915" or "2115". */
+export function militaryTime(minutes: number): string {
+  const whole = Math.floor(((minutes % 1440) + 1440) % 1440);
+  const hours = String(Math.floor(whole / 60)).padStart(2, "0");
+  return hours + String(whole % 60).padStart(2, "0");
+}
+
+export type TemperatureUnit = "F" | "C";
+
+/** A temperature kept in Fahrenheit, as "72°" in the chosen unit. */
+export function formatDegrees(
+  fahrenheit: number,
+  unit: TemperatureUnit
+): string {
+  const value = unit === "C" ? ((fahrenheit - 32) * 5) / 9 : fahrenheit;
+  // Adding zero turns -0 into 0.
+  return `${Math.round(value) + 0}°`;
+}
+
+/** Minutes since midnight as "6:24", or "6:24 AM" with the period. */
+export function formatClock12(minutes: number, withPeriod = false): string {
   const whole = Math.floor(((minutes % 1440) + 1440) % 1440);
   const hours24 = Math.floor(whole / 60);
   const hours = hours24 % 12 || 12;

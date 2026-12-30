@@ -117,9 +117,10 @@ function statusLine(
 }
 
 /** A square is narrow, so it only shows a note short enough to fit. */
-function squareNote(name: string): string | null {
-  const { note } = habitTitleAndNote(name);
-  return note && note.length <= 11 ? note : null;
+function squareNote(name: string, width: number): string | null {
+  const note = habitTitleAndNote(name).note?.replace(/\bminutes?\b/, "min");
+  // About 6.5 px a letter, inside the square's padding and border.
+  return note && note.length * 6.5 <= width - 10 ? note : null;
 }
 
 /** A Habit as a wide row: icon, name, status, progress and streak. */
@@ -201,6 +202,7 @@ export function HabitRow(props: HabitTileProps) {
           lineHeight: 17,
           color: color.muted,
           textAlign: "right",
+          flexShrink: 0,
         }}
       >
         {streak} {streak === 1 ? "day" : "days"}
@@ -226,7 +228,7 @@ export function HabitSquare(props: HabitTileProps & { width: number }) {
         {
           width,
           paddingVertical: 10,
-          paddingHorizontal: 4,
+          paddingHorizontal: width < 72 ? 2 : 4,
           alignItems: "center",
           gap: 6,
           opacity: pressed ? 0.85 : 1,
@@ -239,7 +241,7 @@ export function HabitSquare(props: HabitTileProps & { width: number }) {
         numberOfLines={1}
         style={{
           fontFamily: font.semibold,
-          fontSize: 13,
+          fontSize: width < 72 ? 10 : 13,
           color: color.text,
           maxWidth: "100%",
         }}
@@ -254,7 +256,7 @@ export function HabitSquare(props: HabitTileProps & { width: number }) {
           color: done ? accent() : color.muted,
         }}
       >
-        {statusLine(habit, count, done, squareNote(habit.name))}
+        {statusLine(habit, count, done, squareNote(habit.name, width))}
       </Text>
     </Pressable>
   );

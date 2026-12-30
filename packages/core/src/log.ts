@@ -128,6 +128,13 @@ const USUAL_TIME: Record<LogRowKind, number> = {
   dayNote: 21 * 60 + 15,
 };
 
+/** Rows many days have nothing for. */
+const MAY_NOT_HAPPEN: ReadonlySet<LogRowKind> = new Set([
+  "nap",
+  "caffeine",
+  "walk",
+]);
+
 /** Minutes since the 4:00 am start of a day, so 1:00 am comes last. */
 const intoLog = (minutes: number) => (minutes - 4 * 60 + 1440) % 1440;
 
@@ -248,11 +255,15 @@ export function logRows(
   rows.sort((a, b) => place(a) - place(b));
 
   // Last night comes first. After that, whatever came due most recently.
+  // Things that may not happen at all wait until the rest is filled.
   const due =
     now === null
       ? []
       : rows.filter((row) => !row.value && place(row) <= intoLog(now));
-  const next = due.find((row) => row.kind === "sleep") ?? due.at(-1);
+  const next =
+    due.find((row) => row.kind === "sleep") ??
+    due.filter((row) => !MAY_NOT_HAPPEN.has(row.kind)).at(-1) ??
+    due.at(-1);
   return rows.map((row) => ({
     ...row,
     state: row.value

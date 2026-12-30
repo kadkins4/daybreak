@@ -18,8 +18,8 @@ export default function Journey() {
   const router = useRouter();
   const { base } = useSky();
   const { ready, active, summary, dismissSummary } = useJourneys();
-  const toToday = () =>
-    router.canGoBack() ? router.back() : router.replace("/");
+  const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
+  const toToday = () => router.dismissTo("/");
 
   if (active?.mode === "coffee_shop") {
     return <JourneyCafe journey={active} onMinimize={toToday} />;
@@ -38,5 +38,5 @@ export default function Journey() {
       />
     );
   }
-  return <JourneyPicker onBack={toToday} />;
+  return <JourneyPicker onBack={back} />;
 }

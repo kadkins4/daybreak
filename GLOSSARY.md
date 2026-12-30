@@ -71,7 +71,7 @@ The part of a Night filled on waking: lights-out and wake times, night wakings, 
 The part of a Night filled later that day: afternoon energy and any nap.
 
 **Doctor View**:
-The screen that shows the last 14 Nights as numbers and a table, with the Appointment Notes above, for printing or sharing.
+The sleep part of "For the doctor": the last 7, 14 or 30 Nights, or all of them, as numbers, with the Appointment Notes and a table of Nights for printing or sharing.
 _Avoid_: export, report
 
 **Appointment Notes**:

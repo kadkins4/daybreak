@@ -11,6 +11,9 @@ export const color = {
   border: "rgba(255,255,255,0.13)",
 };
 
+/** Narrower than this, buttons side by side need smaller parts. */
+export const SMALL_PHONE = 360;
+
 export const font = {
   regular: "Inter_400Regular",
   medium: "Inter_500Medium",

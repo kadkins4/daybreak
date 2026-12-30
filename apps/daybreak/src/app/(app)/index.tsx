@@ -3,6 +3,7 @@ import {
   hasEarlierDay,
   conditionLabel,
   formatClock,
+  formatDegrees,
   deviceTimeZone,
   dialMarks,
   formatDayShort,
@@ -29,6 +30,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Glow } from "@/components/Glow";
 import { HabitRow, HabitSquare } from "@/components/HabitTiles";
+import { NavBar, useNavSpace, useWide } from "@/components/NavBar";
 import { LogList } from "@/components/LogList";
 import { NoteBox } from "@/components/NoteBox";
 import { Splash } from "@/components/Splash";
@@ -39,21 +41,22 @@ import {
   CheckInButton,
   JourneyButton,
   LogButton,
-  HealthButton,
   WorkoutButton,
   WeekDots,
 } from "@/components/TodayParts";
 import { useDaybreakData } from "@/lib/daybreak-data";
 import { useJourneys } from "@/lib/journey";
 import { useCheckInDue, usePlans, useWorkoutHabit } from "@/lib/plans";
+import { useSettings } from "@/lib/settings";
 import { useSky } from "@/lib/sky";
 import { useSleep } from "@/lib/sleep";
-import { color, font, tile } from "@/lib/ui";
+import { SMALL_PHONE, color, font, tile } from "@/lib/ui";
 import { usePageTitle } from "@/lib/title";
 
 /** The weather, shown inside the Sun Dial. */
 function DialWeather({ scale }: { scale: number }) {
   const { weather, weatherIsFallback, locate, minutes, night, now } = useSky();
+  const { temperature: unit } = useSettings();
   const moon = useMemo(() => moonPhase(now), [now]);
   const size = (value: number) => Math.round(value * scale);
 
@@ -80,7 +83,7 @@ function DialWeather({ scale }: { scale: number }) {
           color: color.text,
         }}
       >
-        {current.temperature}°
+        {formatDegrees(current.temperature, unit)}
       </Text>
       <Text
         style={{
@@ -96,7 +99,8 @@ function DialWeather({ scale }: { scale: number }) {
       <Text style={[muted, { fontSize: size(13), marginTop: size(4) }]}>
         {night
           ? `${moon.name} · ${Math.round(moon.illumination * 100)}% full`
-          : `High ${weather.high}° · Low ${weather.low}°`}
+          : `High ${formatDegrees(weather.high, unit)} · ` +
+            `Low ${formatDegrees(weather.low, unit)}`}
       </Text>
       <Text style={[muted, { fontSize: size(12), marginTop: size(4) }]}>
         Sunrise {formatClock(weather.sunrise)} · Sunset{" "}
@@ -163,7 +167,8 @@ export default function Today() {
   // Zero is today. One is yesterday, and so on back.
   const [daysBack, setDaysBack] = useState(0);
   const day = addDays(sky.today, -daysBack);
-  const wide = width >= 900;
+  const wide = useWide();
+  const nav = useNavSpace();
 
   const rows = logRows(
     day,
@@ -251,11 +256,11 @@ export default function Today() {
       </View>
     ) : null;
 
-  const manage = (
+  const settings = (
     <RoundButton
-      icon="list"
-      label="Manage Habits"
-      onPress={() => router.push("/habits")}
+      icon="settings"
+      label="Settings"
+      onPress={() => router.push("/settings")}
     />
   );
 
@@ -277,7 +282,7 @@ export default function Today() {
       <Text
         style={{ fontFamily: font.regular, fontSize: 15, color: color.muted }}
       >
-        No Habits yet. Add one from Manage Habits.
+        No Habits yet. Add one in Settings, under Habits.
       </Text>
     ) : null;
 
@@ -290,15 +295,27 @@ export default function Today() {
         ))}
       </>
     );
-    const scale = Math.min(
-      1.4,
-      Math.max(0.8, Math.min(width / 1280, height / 720))
+    // Narrower than the Device, the outer columns give the dial more room.
+    const roomy = width >= 1240;
+    const edge = roomy ? 32 : 24;
+    const gap = roomy ? 20 : 16;
+    const left = roomy ? 300 : 250;
+    const right = roomy ? 320 : 270;
+    const middle = width - nav.left - edge * 2 - gap * 2 - left - right;
+    const dial = Math.round(
+      Math.min(
+        // Room for the week's dots on each side.
+        middle - 52,
+        413 * Math.min(1.4, Math.max(0.8, height / 720))
+      )
     );
     return (
       <View style={{ flex: 1 }}>
         <Glow />
         {waiting}
-        <View style={{ flex: 1, padding: 32, gap: 20 }}>
+        <View
+          style={{ flex: 1, padding: edge, paddingLeft: nav.left + edge, gap }}
+        >
           <View
             style={{
               flexDirection: "row",
@@ -341,14 +358,12 @@ export default function Today() {
               >
                 {formatClock(sky.minutes, true)}
               </Text>
-              {manage}
+              {settings}
             </View>
           </View>
 
-          <View
-            style={{ flex: 1, flexDirection: "row", gap: 20, minHeight: 0 }}
-          >
-            <View style={{ width: 300, gap: 12 }}>
+          <View style={{ flex: 1, flexDirection: "row", gap, minHeight: 0 }}>
+            <View style={{ width: left, gap: 12 }}>
               <NoteBox key={day} day={day} />
               <ScrollView
                 style={{ flex: 1 }}
@@ -371,12 +386,12 @@ export default function Today() {
                 justifyContent: "center",
               }}
             >
-              <WeekDots size={Math.round(413 * scale)} sessions={sessions}>
-                <Dial size={Math.round(413 * scale)} marks={marks} />
+              <WeekDots size={dial} sessions={sessions}>
+                <Dial size={dial} marks={marks} />
               </WeekDots>
             </View>
 
-            <View style={{ width: 320, gap: 12 }}>
+            <View style={{ width: right, gap: 12 }}>
               {/* Up to five rows share the height. More than that scroll. */}
               {data.habits.length > 5 ? (
                 <ScrollView
@@ -397,21 +412,21 @@ export default function Today() {
               <View style={{ flexDirection: "row", gap: 12 }}>
                 <WorkoutButton />
               </View>
-              <View style={{ flexDirection: "row", gap: 12 }}>
-                <JourneyButton />
-                <HealthButton />
-              </View>
+              <JourneyButton />
             </View>
           </View>
         </View>
+        <NavBar />
         {splash}
       </View>
     );
   }
 
-  const column = Math.min(width, 480);
+  // A tablet held upright gets a wider column and a bigger dial.
+  const tablet = width >= 700;
+  const column = Math.min(width, tablet ? 680 : 480);
   // Room for the week's dots on each side.
-  const dial = Math.min(300, column - 40 - 52);
+  const dial = Math.min(tablet ? 420 : 300, column - 40 - 52);
   const square = Math.floor((column - 40 - 30) / 4);
 
   return (
@@ -424,7 +439,7 @@ export default function Today() {
           alignSelf: "center",
           paddingHorizontal: 20,
           paddingTop: 20 + insets.top,
-          paddingBottom: 20 + insets.bottom,
+          paddingBottom: 20 + nav.bottom,
           gap: 14,
         }}
       >
@@ -435,7 +450,7 @@ export default function Today() {
             alignItems: "flex-start",
           }}
         >
-          <View>
+          <View style={{ flex: 1, minWidth: 0 }}>
             <Pressable
               ref={logo}
               onPress={() => setDaysBack(0)}
@@ -455,9 +470,11 @@ export default function Today() {
             >
               {dayStepper}
               <Text
+                numberOfLines={1}
                 style={{
+                  flexShrink: 1,
                   fontFamily: font.regular,
-                  fontSize: 14,
+                  fontSize: width < SMALL_PHONE ? 12 : 14,
                   color: color.muted,
                 }}
               >
@@ -465,7 +482,7 @@ export default function Today() {
               </Text>
             </View>
           </View>
-          {manage}
+          {settings}
         </View>
 
         <View style={{ alignSelf: "center" }}>
@@ -479,6 +496,7 @@ export default function Today() {
           <LogButton day={day} rows={rows} />
           <WorkoutButton />
         </View>
+        <JourneyButton />
         {checkInDue ? (
           <View style={{ flexDirection: "row" }}>
             <CheckInButton />
@@ -491,12 +509,8 @@ export default function Today() {
             <HabitSquare key={habit.id} width={square} {...tileProps(habit)} />
           ))}
         </View>
-
-        <View style={{ flexDirection: "row", gap: 12 }}>
-          <JourneyButton />
-          <HealthButton />
-        </View>
       </ScrollView>
+      <NavBar />
       {splash}
     </View>
   );

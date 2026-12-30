@@ -85,7 +85,7 @@ export function NoteBox({ day }: { day: DayKey }) {
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         editable={!loading}
-        placeholder="What happened? Type it or say it"
+        placeholder="Type or say what happened"
         placeholderTextColor={PLACEHOLDER}
         multiline
         style={{

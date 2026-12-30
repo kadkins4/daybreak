@@ -289,6 +289,22 @@ export default function Week() {
           />
         </>
       }
+      aside={
+        week > due ? (
+          <Text style={mutedText}>
+            The questions for this week open Sunday.
+          </Text>
+        ) : years.status === "loading" || checks.status === "loading" ? (
+          <Text style={mutedText}>Loading</Text>
+        ) : checks.status === "error" ? (
+          <Text style={mutedText}>
+            Your check-ins could not be loaded. Check the connection and reload.
+          </Text>
+        ) : (
+          // Keyed, so text still being typed is saved to its own week.
+          <Questions key={week} week={week} />
+        )
+      }
     >
       {change ? (
         <View style={[tile(26), { padding: 16, gap: 4 }]}>
@@ -306,18 +322,6 @@ export default function Week() {
         </View>
       ) : null}
       <Numbers week={week} />
-      {week > due ? (
-        <Text style={mutedText}>The questions for this week open Sunday.</Text>
-      ) : years.status === "loading" || checks.status === "loading" ? (
-        <Text style={mutedText}>Loading</Text>
-      ) : checks.status === "error" ? (
-        <Text style={mutedText}>
-          Your check-ins could not be loaded. Check the connection and reload.
-        </Text>
-      ) : (
-        // Keyed, so text still being typed is saved to its own week.
-        <Questions key={week} week={week} />
-      )}
     </Screen>
   );
 }

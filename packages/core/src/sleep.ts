@@ -1,5 +1,6 @@
 import { addDays, dayFor, minutesIntoDay, type DayKey } from "./day";
-import { formatClock } from "./weather";
+// Reports for the doctor always say AM and PM.
+import { formatClock12 as formatClock } from "./weather";
 
 export type SleepPosition = "side" | "back";
 export type WakeState = "awake" | "groggy";
@@ -396,13 +397,6 @@ export const TIME_STEP_MINUTES = 15;
 export function nearestQuarter(minutes: number): number {
   const step = TIME_STEP_MINUTES;
   return (Math.round(minutes / step) * step) % 1440;
-}
-
-/** Minutes since midnight as a 24 hour time with no colon, e.g. "0915". */
-export function militaryTime(minutes: number): string {
-  const whole = Math.floor(minutes);
-  const pad = (value: number) => String(value).padStart(2, "0");
-  return `${pad(Math.floor(whole / 60) % 24)}${pad(whole % 60)}`;
 }
 
 /** A yes-or-no question added up: how many said yes, of how many answered. */

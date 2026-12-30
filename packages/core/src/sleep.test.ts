@@ -13,7 +13,6 @@ import {
   nightsInRange,
   nightForEvening,
   nightForMorning,
-  militaryTime,
   nearestQuarter,
   sleepHours,
   sleepLine,
@@ -107,13 +106,6 @@ describe("applySleepPatches", () => {
 });
 
 describe("time fields", () => {
-  it("writes 24 hour times with no colon", () => {
-    expect(militaryTime(555)).toBe("0915");
-    expect(militaryTime(1275)).toBe("2115");
-    expect(militaryTime(0)).toBe("0000");
-    expect(militaryTime(1425)).toBe("2345");
-  });
-
   it("rounds to the nearest quarter hour", () => {
     expect(nearestQuarter(1350)).toBe(1350);
     expect(nearestQuarter(1357)).toBe(1350);

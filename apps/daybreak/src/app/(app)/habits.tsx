@@ -1,131 +1,23 @@
 import type { Habit, HabitType } from "@daybreak/core";
-import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Pressable, Text, TextInput, View } from "react-native";
 
-import { Glow } from "@/components/Glow";
-import { Icon, habitIcon, type IconName } from "@/components/Icon";
-import { SignOutButton } from "@/components/SignOutButton";
+import { Icon, habitIcon } from "@/components/Icon";
+import { RoundButton } from "@/components/RoundButton";
+import { Screen } from "@/components/Screen";
+import {
+  Field,
+  PLACEHOLDER,
+  TextButton,
+  input,
+  mutedText,
+} from "@/components/SleepParts";
 import { useDaybreakData, type HabitInput } from "@/lib/daybreak-data";
 import { useSky } from "@/lib/sky";
 import { color, font, label, tile } from "@/lib/ui";
 import { usePageTitle } from "@/lib/title";
 
 const text = { fontFamily: font.regular, fontSize: 16, color: color.text };
-const mutedText = {
-  fontFamily: font.regular,
-  fontSize: 14,
-  color: color.muted,
-};
-
-const input = {
-  height: 48,
-  borderRadius: 14,
-  borderWidth: 1,
-  borderColor: color.border,
-  backgroundColor: "rgba(255,255,255,0.06)",
-  paddingHorizontal: 14,
-  fontFamily: font.regular,
-  fontSize: 16,
-  color: color.text,
-} as const;
-
-function IconButton({
-  icon,
-  label: spoken,
-  onPress,
-  disabled,
-}: {
-  icon: IconName;
-  label: string;
-  onPress: () => void;
-  disabled?: boolean;
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      accessibilityRole="button"
-      accessibilityLabel={spoken}
-      style={({ pressed }) => ({
-        width: 44,
-        height: 44,
-        borderRadius: 22,
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: color.chip,
-        opacity: disabled ? 0.3 : pressed ? 0.6 : 1,
-      })}
-    >
-      <Icon name={icon} size={20} color={color.text} />
-    </Pressable>
-  );
-}
-
-function TextButton({
-  title,
-  onPress,
-  filled,
-  disabled,
-}: {
-  title: string;
-  onPress: () => void;
-  filled?: boolean;
-  disabled?: boolean;
-}) {
-  const { accent } = useSky();
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      accessibilityRole="button"
-      style={({ pressed }) => ({
-        minHeight: 44,
-        paddingHorizontal: 18,
-        borderRadius: 22,
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: filled ? accent() : color.chip,
-        opacity: disabled ? 0.4 : pressed ? 0.7 : 1,
-      })}
-    >
-      <Text
-        style={{
-          fontFamily: font.semibold,
-          fontSize: 15,
-          color: filled ? color.accentInk : color.text,
-        }}
-      >
-        {title}
-      </Text>
-    </Pressable>
-  );
-}
-
-function Field({
-  name,
-  hint,
-  children,
-}: {
-  name: string;
-  hint?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <View style={{ gap: 6 }}>
-      <Text
-        style={{ fontFamily: font.medium, fontSize: 14, color: color.muted }}
-      >
-        {name}
-        {hint ? (
-          <Text style={{ fontFamily: font.regular }}> · {hint}</Text>
-        ) : null}
-      </Text>
-      {children}
-    </View>
-  );
-}
 
 /** The form for adding a Habit, or changing one that exists. */
 function HabitForm({
@@ -173,7 +65,7 @@ function HabitForm({
           value={name}
           onChangeText={setName}
           placeholder="Morning walk, 5+ minutes"
-          placeholderTextColor="rgba(189,179,168,0.5)"
+          placeholderTextColor={PLACEHOLDER}
           style={input}
         />
       </Field>
@@ -183,7 +75,7 @@ function HabitForm({
           value={shortName}
           onChangeText={setShortName}
           placeholder="Walk"
-          placeholderTextColor="rgba(189,179,168,0.5)"
+          placeholderTextColor={PLACEHOLDER}
           maxLength={12}
           style={input}
         />
@@ -267,175 +159,132 @@ function describe(habit: Habit): string {
 
 export default function ManageHabits() {
   usePageTitle("Habits · Daybreak");
-  const router = useRouter();
-  const insets = useSafeAreaInsets();
   const data = useDaybreakData();
 
   // The id of the Habit being edited, "new" while adding, or null.
   const [editing, setEditing] = useState<string | null>(null);
 
   return (
-    <View style={{ flex: 1 }}>
-      <Glow />
-      <ScrollView
-        contentContainerStyle={{
-          width: "100%",
-          maxWidth: 640,
-          alignSelf: "center",
-          paddingHorizontal: 20,
-          paddingTop: 20 + insets.top,
-          paddingBottom: 40 + insets.bottom,
-          gap: 16,
-        }}
-      >
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-          <IconButton
-            icon="left"
-            label="Back to Today"
-            onPress={() =>
-              router.canGoBack() ? router.back() : router.replace("/")
-            }
-          />
-          <Text
-            accessibilityRole="header"
-            style={{
-              fontFamily: font.semibold,
-              fontSize: 28,
-              color: color.text,
-            }}
-          >
-            Habits
-          </Text>
-        </View>
-
-        {data.habits.map((habit, index) => (
-          <View key={habit.id} style={[tile(26), { padding: 16, gap: 14 }]}>
+    <Screen title="Habits" detail="What shows on Today" back="/settings">
+      {data.habits.map((habit, index) => (
+        <View key={habit.id} style={[tile(26), { padding: 16, gap: 14 }]}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
             <View
-              style={{ flexDirection: "row", alignItems: "center", gap: 12 }}
-            >
-              <View
-                style={{
-                  width: 44,
-                  height: 44,
-                  borderRadius: 22,
-                  alignItems: "center",
-                  justifyContent: "center",
-                  backgroundColor: color.chip,
-                }}
-              >
-                <Icon
-                  name={habitIcon(habit.name)}
-                  size={20}
-                  color={color.text}
-                />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={{ ...text, fontFamily: font.semibold }}>
-                  {habit.name}
-                </Text>
-                <Text style={mutedText}>
-                  {describe(habit)}
-                  {habit.shortName ? ` · "${habit.shortName}"` : ""}
-                </Text>
-              </View>
-              <IconButton
-                icon="up"
-                label={`Move ${habit.name} up`}
-                disabled={index === 0}
-                onPress={() => void data.moveHabit(habit.id, -1)}
-              />
-              <IconButton
-                icon="down"
-                label={`Move ${habit.name} down`}
-                disabled={index === data.habits.length - 1}
-                onPress={() => void data.moveHabit(habit.id, 1)}
-              />
-            </View>
-            {editing === habit.id ? (
-              <HabitForm
-                habit={habit}
-                onCancel={() => setEditing(null)}
-                onSave={async (input) => {
-                  const failed = await data.updateHabit(habit.id, {
-                    name: input.name,
-                    shortName: input.shortName,
-                    ...(habit.type === "increment"
-                      ? { dailyNumber: input.dailyNumber }
-                      : {}),
-                  });
-                  if (!failed) setEditing(null);
-                  return failed;
-                }}
-              />
-            ) : (
-              <View style={{ flexDirection: "row", gap: 10 }}>
-                <TextButton title="Edit" onPress={() => setEditing(habit.id)} />
-                <TextButton
-                  title="Archive"
-                  onPress={() => void data.setArchived(habit.id, true)}
-                />
-              </View>
-            )}
-          </View>
-        ))}
-
-        <View style={[tile(26), { padding: 16, gap: 14 }]}>
-          {editing === "new" ? (
-            <>
-              <Text style={label}>New Habit</Text>
-              <HabitForm
-                onCancel={() => setEditing(null)}
-                onSave={async (input) => {
-                  const failed = await data.addHabit(input);
-                  if (!failed) setEditing(null);
-                  return failed;
-                }}
-              />
-            </>
-          ) : (
-            <Pressable
-              onPress={() => setEditing("new")}
-              accessibilityRole="button"
               style={{
-                minHeight: 44,
-                flexDirection: "row",
+                width: 44,
+                height: 44,
+                borderRadius: 22,
                 alignItems: "center",
-                gap: 12,
+                justifyContent: "center",
+                backgroundColor: color.chip,
               }}
             >
-              <Icon name="plus" size={20} color={color.text} />
+              <Icon name={habitIcon(habit.name)} size={20} color={color.text} />
+            </View>
+            <View style={{ flex: 1 }}>
               <Text style={{ ...text, fontFamily: font.semibold }}>
-                Add a Habit
+                {habit.name}
               </Text>
-            </Pressable>
+              <Text style={mutedText}>
+                {describe(habit)}
+                {habit.shortName ? ` · "${habit.shortName}"` : ""}
+              </Text>
+            </View>
+            <RoundButton
+              size={44}
+              icon="up"
+              label={`Move ${habit.name} up`}
+              disabled={index === 0}
+              onPress={() => void data.moveHabit(habit.id, -1)}
+            />
+            <RoundButton
+              size={44}
+              icon="down"
+              label={`Move ${habit.name} down`}
+              disabled={index === data.habits.length - 1}
+              onPress={() => void data.moveHabit(habit.id, 1)}
+            />
+          </View>
+          {editing === habit.id ? (
+            <HabitForm
+              habit={habit}
+              onCancel={() => setEditing(null)}
+              onSave={async (input) => {
+                const failed = await data.updateHabit(habit.id, {
+                  name: input.name,
+                  shortName: input.shortName,
+                  ...(habit.type === "increment"
+                    ? { dailyNumber: input.dailyNumber }
+                    : {}),
+                });
+                if (!failed) setEditing(null);
+                return failed;
+              }}
+            />
+          ) : (
+            <View style={{ flexDirection: "row", gap: 10 }}>
+              <TextButton title="Edit" onPress={() => setEditing(habit.id)} />
+              <TextButton
+                title="Archive"
+                onPress={() => void data.setArchived(habit.id, true)}
+              />
+            </View>
           )}
         </View>
+      ))}
 
-        {data.archivedHabits.length > 0 ? (
-          <View style={[tile(26), { padding: 16, gap: 12 }]}>
-            <Text style={label}>Archived</Text>
-            {data.archivedHabits.map((habit) => (
-              <View
-                key={habit.id}
-                style={{ flexDirection: "row", alignItems: "center", gap: 12 }}
-              >
-                <View style={{ flex: 1 }}>
-                  <Text style={text}>{habit.name}</Text>
-                  <Text style={mutedText}>History kept</Text>
-                </View>
-                <TextButton
-                  title="Restore"
-                  onPress={() => void data.setArchived(habit.id, false)}
-                />
+      <View style={[tile(26), { padding: 16, gap: 14 }]}>
+        {editing === "new" ? (
+          <>
+            <Text style={label}>New Habit</Text>
+            <HabitForm
+              onCancel={() => setEditing(null)}
+              onSave={async (input) => {
+                const failed = await data.addHabit(input);
+                if (!failed) setEditing(null);
+                return failed;
+              }}
+            />
+          </>
+        ) : (
+          <Pressable
+            onPress={() => setEditing("new")}
+            accessibilityRole="button"
+            style={{
+              minHeight: 44,
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 12,
+            }}
+          >
+            <Icon name="plus" size={20} color={color.text} />
+            <Text style={{ ...text, fontFamily: font.semibold }}>
+              Add a Habit
+            </Text>
+          </Pressable>
+        )}
+      </View>
+
+      {data.archivedHabits.length > 0 ? (
+        <View style={[tile(26), { padding: 16, gap: 12 }]}>
+          <Text style={label}>Archived</Text>
+          {data.archivedHabits.map((habit) => (
+            <View
+              key={habit.id}
+              style={{ flexDirection: "row", alignItems: "center", gap: 12 }}
+            >
+              <View style={{ flex: 1 }}>
+                <Text style={text}>{habit.name}</Text>
+                <Text style={mutedText}>History kept</Text>
               </View>
-            ))}
-          </View>
-        ) : null}
-
-        <View style={{ alignItems: "flex-start", marginTop: 8 }}>
-          <SignOutButton />
+              <TextButton
+                title="Restore"
+                onPress={() => void data.setArchived(habit.id, false)}
+              />
+            </View>
+          ))}
         </View>
-      </ScrollView>
-    </View>
+      ) : null}
+    </Screen>
   );
 }

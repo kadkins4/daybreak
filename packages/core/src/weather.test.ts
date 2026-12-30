@@ -1,9 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import {
   clockMinutes,
   conditionLabel,
   formatClock,
+  formatDegrees,
+  militaryTime,
   onDeviceClock,
+  setClockStyle,
   weatherAt,
 } from "./weather";
 
@@ -35,6 +38,29 @@ describe("clock helpers", () => {
     expect(formatClock(462, true)).toBe("7:42 AM");
     expect(formatClock(0, true)).toBe("12:00 AM");
     expect(formatClock(1215.5, true)).toBe("8:15 PM");
+  });
+});
+
+describe("display settings", () => {
+  afterEach(() => setClockStyle(12));
+
+  it("writes 24 hour times with no colon", () => {
+    expect(militaryTime(555)).toBe("0915");
+    expect(militaryTime(1275)).toBe("2115");
+    expect(militaryTime(0)).toBe("0000");
+    expect(militaryTime(1425)).toBe("2345");
+  });
+
+  it("writes every time in the chosen clock", () => {
+    setClockStyle(24);
+    expect(formatClock(1275, true)).toBe("2115");
+    expect(formatClock(384)).toBe("0624");
+  });
+
+  it("writes temperatures in the chosen unit", () => {
+    expect(formatDegrees(71.6, "F")).toBe("72°");
+    expect(formatDegrees(71.6, "C")).toBe("22°");
+    expect(formatDegrees(31.9, "C")).toBe("0°");
   });
 });
 

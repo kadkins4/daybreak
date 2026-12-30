@@ -873,7 +873,7 @@ export function JourneyPicker({ onBack }: { onBack: () => void }) {
             gap: 10,
           }}
         >
-          <RoundButton icon="left" label="Back to Today" onPress={onBack} />
+          <RoundButton icon="left" label="Back" onPress={onBack} />
           {airport && !searching ? (
             <Pressable
               onPress={() => {

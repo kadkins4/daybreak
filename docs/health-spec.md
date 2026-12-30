@@ -50,7 +50,7 @@ Supplements, caffeine, drinks, wind-down and the Day Note stay on the Night that
 ## Evening Reminder
 
 - One notification in the evening, only when the Log is empty for the day. Anything logged since waking stops it, such as the morning's sleep. A ticked Habit does not, since that is not in the Log.
-- Off until it is turned on, at the bottom of the Log, for each screen on its own. Times are 7, 8, 9 or 10 pm, and it starts at 9.
+- Off until it is turned on, in Settings, for each screen on its own. Times are 7, 8, 9 or 10 pm, and it starts at 9.
 - Turning it on sends one notification straight away, to show that they arrive.
 - It follows the screen's time zone. It is never sent twice in a day, and one that cannot be delivered within 2 hours is dropped.
 - On an iPhone it needs iOS 16.4 or later and Daybreak opened from the Home Screen.
@@ -83,7 +83,7 @@ Supplements, caffeine, drinks, wind-down and the Day Note stay on the Night that
 
 - The last 7 days: one line a day from 8 pm the evening before to midnight, with sleep, workouts, walks and last caffeine on it.
 - Average sleep, average weight, the Weekly Target, the Theme, and Mentions.
-- Longer ranges stay on the Doctor View.
+- Longer ranges are under "For the doctor".
 
 ## Weekly Check-in
 

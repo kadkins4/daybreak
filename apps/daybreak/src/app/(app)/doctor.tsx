@@ -1,4 +1,5 @@
 import {
+  SLEEP_RANGES,
   addDays,
   deviceTimeZone,
   formatNight,
@@ -16,8 +17,9 @@ import {
   weightByMonth,
   type DayKey,
   type Mention,
+  type SleepRange,
 } from "@daybreak/core";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
 import { Platform, Pressable, Share, Text, View } from "react-native";
 
@@ -28,10 +30,17 @@ import { SleepPrint, canPrint, printSleepLog } from "@/components/SleepPrint";
 import {
   Choice,
   Field,
+  RangeSwitch,
   SavedText,
   TextButton,
   mutedText,
+  rangeTitle,
 } from "@/components/SleepParts";
+import {
+  AppointmentNotes,
+  NightCard,
+  SleepNumbers,
+} from "@/components/SleepReport";
 import { newId } from "@/lib/id";
 import { usePlans } from "@/lib/plans";
 import { useSky } from "@/lib/sky";
@@ -192,12 +201,18 @@ function MentionCard({ mention, today }: { mention: Mention; today: DayKey }) {
 /** What to tell the doctor, and what goes along with it. */
 export default function Doctor() {
   usePageTitle("For the doctor · Daybreak");
-  const router = useRouter();
   const { now, today, accent } = useSky();
   const sleep = useSleep();
   const { mentions, visits } = usePlans();
   const [adding, setAdding] = useState<Mention | null>(null);
   const [showEarlier, setShowEarlier] = useState(false);
+  // Opens on the range chosen in the Sleep Log.
+  const asked = useLocalSearchParams<{ range?: string }>().range;
+  const [nights, setNights] = useState<SleepRange>(
+    () => SLEEP_RANGES.find((option) => String(option) === asked) ?? 30
+  );
+  const [showNights, setShowNights] = useState(false);
+  const [withMentions, setWithMentions] = useState(true);
   const [withSleep, setWithSleep] = useState(true);
   const [withWeight, setWithWeight] = useState(true);
   const [shared, setShared] = useState("");
@@ -210,14 +225,19 @@ export default function Doctor() {
   const months = weightByMonth(sleep.days, today);
   const range = nightsInRange(
     nightForMorning(now, deviceTimeZone()),
-    30,
+    nights,
     sleep.entries
   );
   const logged = range.filter((day) => nightLogged(sleep.entries[day]));
+  const numbers = sleepNumberLines(
+    sleepNumbers(logged.map((day) => sleep.entries[day]))
+  );
   const sections = [
     {
       title: "Things to mention",
-      lines: current.map((item) => mentionText(item, today)),
+      lines: withMentions
+        ? current.map((item) => mentionText(item, today))
+        : [],
     },
     {
       title: "Weight, monthly average",
@@ -258,6 +278,75 @@ export default function Doctor() {
     );
   }
 
+  const report = (
+    <>
+      <View style={[tile(24), { padding: 16, gap: 8 }]}>
+        <Text style={label}>Sleep, {rangeTitle(nights).toLowerCase()}</Text>
+        <View style={{ marginVertical: 4 }}>
+          <RangeSwitch value={nights} onChange={setNights} />
+        </View>
+        {logged.length === 0 ? (
+          <Text style={mutedText}>No Nights logged yet.</Text>
+        ) : (
+          <>
+            <SleepNumbers lines={numbers} />
+            <TextButton
+              title={showNights ? "Hide each Night" : "Show each Night"}
+              onPress={() => setShowNights(!showNights)}
+            />
+          </>
+        )}
+      </View>
+      {showNights
+        ? logged.map((day) => (
+            <NightCard key={day} day={day} entry={sleep.entries[day]} />
+          ))
+        : null}
+
+      <View style={[tile(24), { padding: 16, gap: 8 }]}>
+        <Text style={label}>Appointment Notes</Text>
+        <AppointmentNotes />
+      </View>
+
+      <View style={[tile(24), { padding: 16, gap: 6 }]}>
+        <Text style={label}>What to share</Text>
+        {(
+          [
+            ["Things to mention", "doctor", withMentions, setWithMentions],
+            ["Sleep and Appointment Notes", "moon", withSleep, setWithSleep],
+            ["Weight over the year", "scale", withWeight, setWithWeight],
+          ] as const
+        ).map(([title, icon, on, set]) => (
+          <ListRow
+            key={title}
+            icon={icon}
+            title={title}
+            detail={
+              icon === "scale" && months.length === 0
+                ? "No weigh-ins yet"
+                : on
+                  ? "Included"
+                  : "Left out"
+            }
+            quiet={!on}
+            end={on ? "check" : "plus"}
+            onPress={() => set(!on)}
+          />
+        ))}
+      </View>
+
+      <View style={{ flexDirection: "row", gap: 10 }}>
+        <TextButton title="Share" filled onPress={() => void share()} />
+        {canPrint ? <TextButton title="Print" onPress={printSleepLog} /> : null}
+      </View>
+      {shared ? (
+        <Text accessibilityLiveRegion="polite" style={{ color: accent() }}>
+          {shared}
+        </Text>
+      ) : null}
+    </>
+  );
+
   return (
     <Screen
       title="For the doctor"
@@ -267,6 +356,7 @@ export default function Doctor() {
           : "Things to mention"
       }
       back="/health"
+      aside={report}
     >
       {mentions.status === "error" ? (
         <Text style={mutedText}>
@@ -333,7 +423,6 @@ export default function Doctor() {
             <MentionCard key={item.id} mention={item} today={today} />
           ))
         : null}
-
       <View style={[tile(24), { padding: 16, gap: 12 }]}>
         <Text style={label}>What they told me</Text>
         {visit ? (
@@ -373,56 +462,14 @@ export default function Doctor() {
         />
       </View>
 
-      <View style={[tile(24), { padding: 16, gap: 6 }]}>
-        <Text style={label}>Goes along with it</Text>
-        {(
-          [
-            ["Sleep numbers and nights", "moon", withSleep, setWithSleep],
-            ["Weight over the year", "scale", withWeight, setWithWeight],
-          ] as const
-        ).map(([title, icon, on, set]) => (
-          <ListRow
-            key={title}
-            icon={icon}
-            title={title}
-            detail={
-              icon === "scale" && months.length === 0
-                ? "No weigh-ins yet"
-                : on
-                  ? "Included"
-                  : "Left out"
-            }
-            quiet={!on}
-            end={on ? "check" : "plus"}
-            onPress={() => set(!on)}
-          />
-        ))}
-        <TextButton
-          title="See the sleep report"
-          onPress={() => router.push("/sleep/doctor?range=30")}
-        />
-      </View>
-
-      <View style={{ flexDirection: "row", gap: 10 }}>
-        <TextButton title="Share" filled onPress={() => void share()} />
-        {canPrint ? <TextButton title="Print" onPress={printSleepLog} /> : null}
-      </View>
-      {shared ? (
-        <Text accessibilityLiveRegion="polite" style={{ color: accent() }}>
-          {shared}
-        </Text>
-      ) : null}
-
       <SleepPrint
         title="For the doctor"
         sections={sections}
         sleep={withSleep}
         range={`${formatNight(addDays(range[range.length - 1], -1))} to ${formatNight(range[0])}`}
-        lines={sleepNumberLines(
-          sleepNumbers(logged.map((day) => sleep.entries[day]))
-        )}
+        lines={numbers}
         notes={sleep.notes}
-        rows={[...logged]
+        rows={[...range]
           .reverse()
           .map((day) => sleepRow(day, sleep.entries[day]))}
       />

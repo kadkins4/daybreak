@@ -1,7 +1,6 @@
 import {
   addDays,
   deviceTimeZone,
-  formatDayShort,
   formatNight,
   hasEarlierDay,
   logRows,
@@ -13,21 +12,19 @@ import {
 } from "@daybreak/core";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { ScrollView, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Text, View } from "react-native";
 
-import { Glow } from "@/components/Glow";
-import { EveningReminder } from "@/components/EveningReminder";
 import { LogList } from "@/components/LogList";
 import { LogEditor } from "@/components/LogParts";
 import { NoteBox } from "@/components/NoteBox";
 import { RoundButton } from "@/components/RoundButton";
+import { Screen } from "@/components/Screen";
 import { TextButton, mutedText } from "@/components/SleepParts";
 import { usePlans } from "@/lib/plans";
 import { useSky } from "@/lib/sky";
 import { useSleep } from "@/lib/sleep";
 import { usePageTitle } from "@/lib/title";
-import { color, font, tile } from "@/lib/ui";
+import { tile } from "@/lib/ui";
 
 type Adding = "walk" | "workout";
 
@@ -35,7 +32,6 @@ type Adding = "walk" | "workout";
 export default function Log() {
   usePageTitle("Log · Daybreak");
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const { now, today } = useSky();
   const sleep = useSleep();
   const { workouts } = usePlans();
@@ -71,51 +67,17 @@ export default function Log() {
     rows.some((row) => row.kind === kind && row.value !== null);
 
   return (
-    <View style={{ flex: 1 }}>
-      <Glow />
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{
-          width: "100%",
-          maxWidth: 560,
-          alignSelf: "center",
-          paddingHorizontal: 20,
-          paddingTop: 20 + insets.top,
-          paddingBottom: 40 + insets.bottom,
-          gap: 14,
-        }}
-      >
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-          <RoundButton
-            icon="left"
-            label="Back"
-            onPress={() =>
-              router.canGoBack() ? router.back() : router.replace("/")
-            }
-          />
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text
-              accessibilityRole="header"
-              numberOfLines={1}
-              style={{
-                fontFamily: font.semibold,
-                fontSize: 24,
-                color: color.text,
-              }}
-            >
-              {day === today
-                ? "Today"
-                : day === addDays(today, -1)
-                  ? "Yesterday"
-                  : formatDayShort(day)}
-            </Text>
-            <Text style={mutedText}>
-              {day >= addDays(today, -1) && day <= today
-                ? `${formatNight(day)} · `
-                : ""}
-              {logged} logged
-            </Text>
-          </View>
+    <Screen
+      title="Log"
+      detail={
+        (day === today
+          ? "Today"
+          : day === addDays(today, -1)
+            ? "Yesterday"
+            : formatNight(day)) + ` · ${logged} logged`
+      }
+      right={
+        <>
           <RoundButton
             icon="left"
             label="The day before"
@@ -130,71 +92,70 @@ export default function Log() {
             disabled={day >= last}
             onPress={() => show(addDays(day, 1))}
           />
-        </View>
+        </>
+      }
+    >
+      {sleep.status === "error" ? (
+        <Text style={mutedText}>
+          The Log could not be loaded. Anything you enter here is kept and sent
+          when the connection is back.
+        </Text>
+      ) : null}
 
-        {sleep.status === "error" ? (
-          <Text style={mutedText}>
-            The Log could not be loaded. Anything you enter here is kept and
-            sent when the connection is back.
-          </Text>
-        ) : null}
+      <NoteBox key={`note-${day}`} day={day} />
 
-        <NoteBox key={`note-${day}`} day={day} />
-
-        {/* A form opened before loading ends would start empty over answers
+      {/* A form opened before loading ends would start empty over answers
             that are already saved. */}
-        {sleep.status === "loading" ? (
-          <Text style={mutedText}>Loading</Text>
-        ) : (
-          <>
-            <LogList
-              key={day}
-              rows={rows}
-              open={open}
-              onPress={(row) => {
-                setAdding(null);
-                setOpen(open === row.id ? null : row.id);
-              }}
-            >
-              {(row: LogRow) => (
-                <LogEditor
-                  key={row.id}
-                  day={day}
-                  row={row}
-                  onDone={() => setOpen(null)}
-                />
-              )}
-            </LogList>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
-              {(["walk", "workout"] as const).filter(has).map((kind) => (
-                <TextButton
-                  key={kind}
-                  title={`Another ${kind}`}
-                  onPress={() => {
-                    setOpen(null);
-                    setAdding(adding === kind ? null : kind);
-                  }}
-                />
-              ))}
+      {sleep.status === "loading" ? (
+        <Text style={mutedText}>Loading</Text>
+      ) : (
+        <>
+          <LogList
+            key={day}
+            rows={rows}
+            open={open}
+            onPress={(row) => {
+              setAdding(null);
+              setOpen(open === row.id ? null : row.id);
+            }}
+          >
+            {(row: LogRow) => (
+              <LogEditor
+                key={row.id}
+                day={day}
+                row={row}
+                onDone={() => setOpen(null)}
+              />
+            )}
+          </LogList>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
+            {(["walk", "workout"] as const).filter(has).map((kind) => (
               <TextButton
-                title="Past nights"
-                onPress={() => router.push("/sleep")}
+                key={kind}
+                title={`Another ${kind}`}
+                onPress={() => {
+                  setOpen(null);
+                  setAdding(adding === kind ? null : kind);
+                }}
+              />
+            ))}
+            <TextButton
+              title="Past nights"
+              onPress={() => router.push("/sleep")}
+            />
+          </View>
+          {adding ? (
+            <View style={[tile(26), { padding: 16 }]}>
+              <LogEditor
+                key={adding}
+                day={day}
+                row={{ kind: adding, index: null }}
+                onDone={() => setAdding(null)}
               />
             </View>
-            {adding ? (
-              <View style={[tile(26), { padding: 16 }]}>
-                <LogEditor
-                  key={adding}
-                  day={day}
-                  row={{ kind: adding, index: null }}
-                  onDone={() => setAdding(null)}
-                />
-              </View>
-            ) : null}
-          </>
-        )}
-        {day === today ? <EveningReminder /> : null}
-      </ScrollView>
-    </View>
+          ) : null}
+        </>
+      )}
+    </Screen>
   );
 }
