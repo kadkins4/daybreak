@@ -96,7 +96,7 @@ export function NavBar() {
         aria-label="Places"
         style={[
           tile(26),
-          { backgroundColor: "rgba(26,23,21,0.86)" },
+          { backgroundColor: "rgba(26,23,21,0.96)" },
           wide
             ? { width: RAIL, paddingVertical: 8, gap: 4 }
             : {
