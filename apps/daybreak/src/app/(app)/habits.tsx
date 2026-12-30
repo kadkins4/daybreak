@@ -6,8 +6,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Glow } from "@/components/Glow";
 import { Icon, habitIcon, type IconName } from "@/components/Icon";
+import { SignOutButton } from "@/components/SignOutButton";
 import { useDaybreakData, type HabitInput } from "@/lib/daybreak-data";
-import { useSession } from "@/lib/session";
 import { useSky } from "@/lib/sky";
 import { color, font, label, tile } from "@/lib/ui";
 import { usePageTitle } from "@/lib/title";
@@ -270,7 +270,6 @@ export default function ManageHabits() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const data = useDaybreakData();
-  const { signOut } = useSession();
 
   // The id of the Habit being edited, "new" while adding, or null.
   const [editing, setEditing] = useState<string | null>(null);
@@ -434,7 +433,7 @@ export default function ManageHabits() {
         ) : null}
 
         <View style={{ alignItems: "flex-start", marginTop: 8 }}>
-          <TextButton title="Sign out" onPress={() => void signOut()} />
+          <SignOutButton />
         </View>
       </ScrollView>
     </View>

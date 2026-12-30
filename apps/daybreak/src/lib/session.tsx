@@ -1,3 +1,4 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { isAuthRetryableFetchError, type Session } from "@supabase/supabase-js";
 import {
   createContext,
@@ -9,7 +10,7 @@ import {
 } from "react";
 
 import { forgetReminder } from "./reminder";
-import { readJson } from "./storage";
+import { clearSaved, openSaved, readJson } from "./storage";
 import { isConfigured, sessionKey, supabase } from "./supabase";
 
 interface SessionState {
@@ -17,8 +18,19 @@ interface SessionState {
   /** True until the saved session has been read from storage. */
   loading: boolean;
   signIn: (email: string, password: string) => Promise<string | null>;
+  /**
+   * Signs out this screen only, with or without a connection, and removes
+   * what is saved on it. Changes not sent yet are lost, so ask first.
+   */
   signOut: () => Promise<void>;
 }
+
+/** Waits for something, but not for long: it may need a connection. */
+const soon = (work: Promise<unknown>) =>
+  Promise.race([
+    work.catch((error) => console.warn("Could not finish signing out", error)),
+    new Promise((resolve) => setTimeout(resolve, 3000)),
+  ]);
 
 const SessionContext = createContext<SessionState | null>(null);
 
@@ -66,6 +78,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       session,
       loading,
       async signIn(email, password) {
+        openSaved();
         const { error } = await supabase.auth.signInWithPassword({
           email: email.trim(),
           password,
@@ -74,8 +87,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       },
       async signOut() {
         // A signed-out screen gets no more reminders.
-        await forgetReminder();
-        await supabase.auth.signOut();
+        await soon(forgetReminder());
+        // This screen signs out even when the server cannot be told.
+        await soon(supabase.auth.signOut({ scope: "local" }));
+        await AsyncStorage.removeItem(sessionKey);
+        await clearSaved();
+        setSession(null);
       },
     }),
     [session, loading]
